@@ -8,3 +8,7 @@ Desktop.ini
 node_modules/
 dist/
 coverage/
+
+# Diagramas y notas locales
+*.excalidraw
+*.excalidraw.md
