@@ -1,0 +1,10 @@
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local tooling and generated output
+.vscode/
+node_modules/
+dist/
+coverage/
