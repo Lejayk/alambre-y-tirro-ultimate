@@ -58,7 +58,22 @@ const routes = [
   {
     path: 'services',
     title: 'Servicios',
-    handler: () => renderPlaceholderView('SERVICIOS', 'Mantenimientos y reparaciones.')
+    handler: () => new ServiciosView(appContainer, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'service/new',
+    title: 'Registrar Servicio',
+    handler: () => new ServicioFormView(appContainer, {}, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'service/:id/edit',
+    title: 'Editar Servicio',
+    handler: (params) => new ServicioFormView(appContainer, params, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'service/:id',
+    title: 'Detalle de Servicio',
+    handler: (params) => new ServicioDetalleView(appContainer, params, preferenciasDeVista()).mount()
   },
   {
     path: 'parts',

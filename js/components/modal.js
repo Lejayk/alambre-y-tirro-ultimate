@@ -75,7 +75,24 @@ class Modal {
   }
 
   alCerrarNativo() {
+    if (!this.dialogo) return;
     this.abierto = false;
+    this.finalizarCierre();
+  }
+
+  alClicFondo(evento) {
+    if (evento.target === this.dialogo) this.cerrar();
+  }
+
+  // Cierra sin depender del evento close, que puede llegar demorado.
+  cerrar() {
+    if (!this.dialogo) return;
+    this.abierto = false;
+    if (this.dialogo.open) this.dialogo.close();
+    this.finalizarCierre();
+  }
+
+  finalizarCierre() {
     const focoPrevio = this.focoPrevio;
     this.focoPrevio = null;
 
@@ -85,20 +102,6 @@ class Modal {
     if (typeof this.alCerrar === 'function') this.alCerrar();
 
     this.destroy();
-  }
-
-  alClicFondo(evento) {
-    if (evento.target === this.dialogo) this.cerrar();
-  }
-
-  // El cierre real lo completa el evento close, que devuelve el foco.
-  cerrar() {
-    if (!this.dialogo) return;
-    if (this.abierto) {
-      this.dialogo.close();
-    } else {
-      this.destroy();
-    }
   }
 
   destroy() {

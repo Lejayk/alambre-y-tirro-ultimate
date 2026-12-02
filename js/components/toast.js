@@ -1,8 +1,12 @@
 // Aviso breve y no bloqueante. Vive en #toast-container.
 class Toast {
   constructor(contenedor = document.getElementById('toast-container')) {
+    // Un unico contenedor global: los avisos sobreviven al cambio de vista.
+    if (Toast.instancia) return Toast.instancia;
+
     this.contenedor = contenedor;
     this.temporizadores = new Set();
+    Toast.instancia = this;
   }
 
   mostrar(mensaje, tipo = 'info', duracion = 4000) {
@@ -29,9 +33,6 @@ class Toast {
     return aviso;
   }
 
-  destroy() {
-    this.temporizadores.forEach((temporizador) => clearTimeout(temporizador));
-    this.temporizadores.clear();
-    if (this.contenedor) limpiarNodo(this.contenedor);
-  }
+  // Intencionalmente vacio: el aviso se retira solo y sobrevive al cambio de vista.
+  destroy() {}
 }

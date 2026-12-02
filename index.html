@@ -11,20 +11,20 @@
 <body>
   <div class="app-shell">
     <!-- Barra lateral izquierda -->
-    <aside class="sidebar" id="sidebar" aria-label="NavegaciÃ³n principal"></aside>
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
 
-    <!-- Columna derecha: selector de vehÃ­culos + vista activa -->
+    <!-- Columna derecha: selector de vehículos + vista activa -->
     <div class="workspace">
-      <header class="vehicle-bar" aria-label="Selector rÃ¡pido de vehÃ­culos">
-        <button type="button" id="vehicle-prev" class="carousel-btn" aria-label="VehÃ­culo anterior">â€¹</button>
+      <header class="vehicle-bar" aria-label="Selector rápido de vehículos">
+        <button type="button" id="vehicle-prev" class="carousel-btn" aria-label="Vehículo anterior">‹</button>
         <div id="vehicle-selector" class="vehicle-pills" role="tablist">
-          <!-- AquÃ­ se renderizarÃ¡n dinÃ¡micamente las pÃ­ldoras de los vehÃ­culos -->
+          <!-- Aquí se renderizarán dinámicamente las píldoras de los vehículos -->
         </div>
-        <button type="button" id="vehicle-next" class="carousel-btn" aria-label="VehÃ­culo siguiente">â€º</button>
+        <button type="button" id="vehicle-next" class="carousel-btn" aria-label="Vehículo siguiente">›</button>
       </header>
 
       <main id="app" class="app-main" tabindex="-1">
-        <p>Cargando aplicaciÃ³n...</p>
+        <p>Cargando aplicación...</p>
       </main>
     </div>
   </div>
@@ -38,7 +38,10 @@
   <script src="./js/data/catalogo.js"></script>
   <script src="./js/domain/vehiculos.js"></script>
   <script src="./js/domain/servicios.js"></script>
+  <script src="./js/domain/repuestos.js"></script>
   <script src="./js/data/vehiculos.js"></script>
+  <script src="./js/data/servicios.js"></script>
+  <script src="./js/data/repuestos.js"></script>
   <script src="./js/components/toast.js"></script>
   <script src="./js/components/loading-state.js"></script>
   <script src="./js/components/empty-state.js"></script>
@@ -49,9 +52,14 @@
   <script src="./js/components/filter-bar.js"></script>
   <script src="./js/components/vehicle-card.js"></script>
   <script src="./js/components/vehicle-form.js"></script>
+  <script src="./js/components/service-form.js"></script>
+  <script src="./js/components/part-form.js"></script>
   <script src="./js/router.js"></script>
   <script src="./js/views/vehiculos.js"></script>
   <script src="./js/views/vehiculo-detalle.js"></script>
+  <script src="./js/views/servicios.js"></script>
+  <script src="./js/views/servicio-form.js"></script>
+  <script src="./js/views/servicio-detalle.js"></script>
   <script src="./js/app.js"></script>
 
 </body>
