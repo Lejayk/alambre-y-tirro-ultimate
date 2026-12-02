@@ -43,7 +43,7 @@ const routes = [
   {
     path: 'dashboard',
     title: 'Resumen',
-    handler: () => renderPlaceholderView('RESUMEN', 'Vista principal de indicadores y gráficos.')
+    handler: () => new DashboardView(appContainer, preferenciasDeVista()).mount()
   },
   {
     path: 'vehicles',
@@ -103,12 +103,12 @@ const routes = [
   {
     path: 'history',
     title: 'Historial',
-    handler: () => renderPlaceholderView('HISTORIAL', 'Línea de tiempo de servicios y cargas.')
+    handler: () => new HistorialView(appContainer, preferenciasDeVista()).mount()
   },
   {
     path: 'settings',
     title: 'Ajustes',
-    handler: () => renderPlaceholderView('AJUSTES', 'Preferencias, respaldo JSON y almacenamiento.')
+    handler: () => new AjustesView(appContainer, preferenciasDeVista()).mount()
   }
 ];
 
