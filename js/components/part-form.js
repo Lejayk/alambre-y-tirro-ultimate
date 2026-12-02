@@ -8,7 +8,7 @@ class PartForm {
     this.campos = {};
     this.nodo = null;
     this.guardando = false;
-    this.totalManual = Boolean(opciones.repuesto);
+    this.totalManual = false;
   }
 
   mount(contenedor) {

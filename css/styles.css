@@ -984,6 +984,28 @@ body.sidebar-collapsed {
   grid-column: 1 / -1;
 }
 
+.field-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.field-check input {
+  margin-top: 0.2rem;
+}
+
+.fuel-economy {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fuel-economy--value {
+  color: var(--accent);
+}
+
 .form-warning {
   display: none;
   padding: 0.6rem 0.8rem;

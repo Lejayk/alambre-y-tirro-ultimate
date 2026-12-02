@@ -98,7 +98,7 @@ const routes = [
   {
     path: 'fuel',
     title: 'Combustible',
-    handler: () => renderPlaceholderView('COMBUSTIBLE', 'Registro de cargas y rendimiento.')
+    handler: () => new CombustibleView(appContainer, preferenciasDeVista()).mount()
   },
   {
     path: 'history',
