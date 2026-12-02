@@ -127,5 +127,44 @@ const AppDatabase = {
       request.onsuccess = () => resolve(request.result || null);
       request.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
     });
+  },
+
+  // crea un registro nuevo asignando timestamps iso 8601
+  async add(storeName, record) {
+    const database = await this.open();
+    const now = new Date().toISOString().slice(0, 16);
+    const payload = { ...record, createdAt: now, updatedAt: now };
+
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(storeName, 'readwrite');
+      const request = tx.objectStore(storeName).add(payload);
+      request.onsuccess = () => resolve({ ...payload, id: request.result });
+      request.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
+    });
+  },
+
+  // actualiza un registro existente conservando createdat
+  async update(storeName, record) {
+    const database = await this.open();
+    const now = new Date().toISOString().slice(0, 16);
+    const payload = { ...record, updatedAt: now };
+
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(storeName, 'readwrite');
+      const request = tx.objectStore(storeName).put(payload);
+      request.onsuccess = () => resolve(payload);
+      request.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
+    });
+  },
+
+  // elimina un registro por id
+  async remove(storeName, id) {
+    const database = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(storeName, 'readwrite');
+      const request = tx.objectStore(storeName).delete(Number(id));
+      request.onsuccess = () => resolve(true);
+      request.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
+    });
   }
 };
