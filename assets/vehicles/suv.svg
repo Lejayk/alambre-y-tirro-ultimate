@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="SUV">
+  <path d="M36 116l12-40c2-8 9-13 17-13h96l36 28h56c10 0 18 6 22 15l7 10" fill="#262b33" stroke="#9ca3af" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M72 100l8-26h74l32 26z" fill="#3a4048" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M36 116h236" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+  <path d="M86 63v-8M150 63v-8" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="94" cy="124" r="19" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+  <circle cx="230" cy="124" r="19" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+</svg>

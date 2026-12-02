@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Sedán">
+  <path d="M38 120l16-34c3-7 10-12 18-12h62l34 24h70c10 0 18 6 22 15l8 17" fill="#262b33" stroke="#9ca3af" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M76 106l12-24h52l28 24z" fill="#3a4048" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M38 120h232" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="96" cy="126" r="17" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+  <circle cx="228" cy="126" r="17" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+</svg>

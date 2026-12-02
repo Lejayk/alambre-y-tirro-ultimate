@@ -129,10 +129,10 @@ const AppDatabase = {
     });
   },
 
-  // crea un registro nuevo asignando timestamps iso 8601
+  // crea un registro nuevo asignando timestamps iso 8601 en hora local
   async add(storeName, record) {
     const database = await this.open();
-    const now = new Date().toISOString().slice(0, 16);
+    const now = aIsoLocal();
     const payload = { ...record, createdAt: now, updatedAt: now };
 
     return new Promise((resolve, reject) => {
@@ -146,7 +146,7 @@ const AppDatabase = {
   // actualiza un registro existente conservando createdat
   async update(storeName, record) {
     const database = await this.open();
-    const now = new Date().toISOString().slice(0, 16);
+    const now = aIsoLocal();
     const payload = { ...record, updatedAt: now };
 
     return new Promise((resolve, reject) => {

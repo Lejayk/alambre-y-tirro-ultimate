@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Camioneta">
+  <path d="M28 118l10-34c2-8 9-13 17-13h54l26 22h40v25" fill="#262b33" stroke="#9ca3af" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M175 118h72c10 0 18 6 22 15" fill="none" stroke="#9ca3af" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M58 104l8-22h44l22 22z" fill="#3a4048" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M182 96h56v22h-56z" fill="#20242b" stroke="#9ca3af" stroke-width="2"/>
+  <path d="M28 118h240" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="84" cy="126" r="18" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+  <circle cx="228" cy="126" r="18" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+</svg>

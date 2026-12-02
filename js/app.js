@@ -12,8 +12,19 @@ const sidebar = new Sidebar({
   ],
   footerItems: [
     { label: 'Ajustes', path: 'settings', icono: ICONOS_NAV.ajustes }
-  ]
+  ],
+  colapsado: Boolean(PreferencesStore.get('sidebarCollapsed')),
+  alCambiarColapso: (valor) => PreferencesStore.set('sidebarCollapsed', valor)
 }).mount(document.getElementById('sidebar'));
+
+// Las vistas reciben las preferencias ya resueltas: no leen LocalStorage.
+function preferenciasDeVista() {
+  return {
+    unidad: PreferencesStore.get('distanceUnit'),
+    moneda: PreferencesStore.get('currency'),
+    formatoFecha: PreferencesStore.get('dateFormat')
+  };
+}
 
 // limpia el contenedor y dibuja una vista provisional
 function renderPlaceholderView(title, subtitle) {
@@ -37,12 +48,12 @@ const routes = [
   {
     path: 'vehicles',
     title: 'Vehículos',
-    handler: () => renderPlaceholderView('VEHÍCULOS', 'Listado y administración de flota.')
+    handler: () => new VehiculosView(appContainer, preferenciasDeVista()).mount()
   },
   {
     path: 'vehicle/:id',
     title: 'Detalle de Vehículo',
-    handler: (params) => renderPlaceholderView(`VEHÍCULO #${params.id}`, 'Ficha detallada del vehículo.')
+    handler: (params) => new VehiculoDetalleView(appContainer, params, preferenciasDeVista()).mount()
   },
   {
     path: 'services',

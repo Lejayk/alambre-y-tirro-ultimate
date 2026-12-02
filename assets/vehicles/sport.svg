@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Deportivo">
+  <path d="M28 122l20-26c4-6 10-9 17-9h92l48 20h52c10 0 18 5 23 13l8 2" fill="#262b33" stroke="#9ca3af" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M92 106l16-16h58l30 16z" fill="#3a4048" stroke="#9ca3af" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M28 122h248" stroke="#9ca3af" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="92" cy="128" r="18" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+  <circle cx="232" cy="128" r="18" fill="#1c2026" stroke="#e5a93c" stroke-width="4"/>
+</svg>

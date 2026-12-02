@@ -54,7 +54,8 @@ class Sidebar {
     this.menu = null;
     this.botonColapsar = null;
     this.botonMenu = null;
-    this.colapsado = Boolean(PreferencesStore.get('sidebarCollapsed'));
+    this.colapsado = Boolean(options.colapsado);
+    this.alCambiarColapso = options.alCambiarColapso || null;
     this.abierto = false;
 
     this.alColapsar = this.alColapsar.bind(this);
@@ -170,7 +171,9 @@ class Sidebar {
       this.botonColapsar.setAttribute('title', this.etiquetaColapso());
     }
 
-    PreferencesStore.set('sidebarCollapsed', this.colapsado);
+    if (typeof this.alCambiarColapso === 'function') {
+      this.alCambiarColapso(this.colapsado);
+    }
   }
 
   aplicarClaseGlobal() {
