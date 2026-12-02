@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,38 +7,57 @@
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
-  <header class="app-header">
-    <nav class="navbar" aria-label="Navegación principal">
-      <a href="#dashboard" class="brand" aria-label="Ir al Resumen">
-        <strong>Alambre y Tirro Ultimate</strong>
-      </a>
+  <div class="app-shell">
+    <!-- Barra lateral izquierda -->
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <div class="sidebar-header">
+        <a href="#dashboard" class="brand" aria-label="Ir al Resumen">
+          <span class="brand-title">ALAMBRE Y TIRRO</span>
+          <span class="brand-subtitle">ULTIMATE</span>
+        </a>
+        <button
+          type="button"
+          id="nav-toggle"
+          class="nav-toggle"
+          aria-expanded="false"
+          aria-controls="sidebar-menu"
+          aria-label="Abrir o cerrar menú"
+        >
+          ☰
+        </button>
+      </div>
 
-      <button
-        type="button"
-        id="nav-toggle"
-        class="nav-toggle"
-        aria-expanded="false"
-        aria-controls="nav-menu"
-        aria-label="Abrir menú de navegación"
-      >
-        ☰
-      </button>
+      <div id="sidebar-menu" class="sidebar-menu">
+        <ul class="nav-list">
+          <li><a href="#dashboard" data-route="dashboard">Resumen</a></li>
+          <li><a href="#vehicles" data-route="vehicles">Vehículos</a></li>
+          <li><a href="#services" data-route="services">Servicios</a></li>
+          <li><a href="#parts" data-route="parts">Repuestos</a></li>
+          <li><a href="#fuel" data-route="fuel">Combustible</a></li>
+          <li><a href="#history" data-route="history">Historial</a></li>
+        </ul>
 
-      <ul id="nav-menu" class="nav-list">
-        <li><a href="#dashboard" data-route="dashboard">Resumen</a></li>
-        <li><a href="#vehicles" data-route="vehicles">Vehículos</a></li>
-        <li><a href="#services" data-route="services">Servicios</a></li>
-        <li><a href="#parts" data-route="parts">Repuestos</a></li>
-        <li><a href="#fuel" data-route="fuel">Combustible</a></li>
-        <li><a href="#history" data-route="history">Historial</a></li>
-        <li><a href="#settings" data-route="settings">Ajustes</a></li>
-      </ul>
-    </nav>
-  </header>
+        <div class="sidebar-footer">
+          <a href="#settings" data-route="settings" class="settings-link">Ajustes</a>
+        </div>
+      </div>
+    </aside>
 
-  <main id="app" class="app-main" tabindex="-1">
-    <p>Cargando aplicación...</p>
-  </main>
+    <!-- Columna derecha: selector de vehículos + vista activa -->
+    <div class="workspace">
+      <header class="vehicle-bar" aria-label="Selector rápido de vehículos">
+        <button type="button" id="vehicle-prev" class="carousel-btn" aria-label="Vehículo anterior">‹</button>
+        <div id="vehicle-selector" class="vehicle-pills" role="tablist">
+          <!-- Aquí se renderizarán dinámicamente las píldoras de los vehículos -->
+        </div>
+        <button type="button" id="vehicle-next" class="carousel-btn" aria-label="Vehículo siguiente">›</button>
+      </header>
+
+      <main id="app" class="app-main" tabindex="-1">
+        <p>Cargando aplicación...</p>
+      </main>
+    </div>
+  </div>
 
   <div id="toast-container" aria-live="polite"></div>
 
