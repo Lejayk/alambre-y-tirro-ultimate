@@ -1,3 +1,4 @@
+PreferencesStore.applyTheme(PreferencesStore.get('theme'));
 const appContainer = document.getElementById('app');
 const navToggle = document.getElementById('nav-toggle');
 const sidebarMenu = document.getElementById('sidebar-menu');
