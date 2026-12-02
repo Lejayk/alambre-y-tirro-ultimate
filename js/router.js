@@ -54,3 +54,57 @@ export class Router {
     return null;
   }
 }
+
+goBack(fallbackHash = '#dashboard') {
+    if (this.historyStack.length > 1) {
+      this.historyStack.pop();
+      const previous = this.historyStack.pop();
+      this.navigate(previous);
+    } else {
+      this.navigate(fallbackHash);
+    }
+  }
+
+  async handleHashChange() {
+    const currentHash = window.location.hash || '#dashboard';
+
+    if (this.historyStack[this.historyStack.length - 1] !== currentHash) {
+      this.historyStack.push(currentHash);
+    }
+
+    if (this.currentView && typeof this.currentView.destroy === 'function') {
+      this.currentView.destroy();
+      this.currentView = null;
+    }
+
+    window.scrollTo(0, 0);
+
+    const matched = this.matchRoute(currentHash);
+    if (!matched) {
+      document.title = 'Error — Alambre y Tirro Ultimate';
+      if (typeof this.onNotFound === 'function') {
+        this.currentView = await this.onNotFound(currentHash);
+      }
+      return;
+    }
+
+    const { route, params, cleanPath } = matched;
+    document.title = `${route.title} — Alambre y Tirro Ultimate`;
+    this.updateActiveNav(cleanPath);
+
+    this.currentView = await route.handler(params);
+  }
+
+  updateActiveNav(cleanPath) {
+    const baseSection = cleanPath.split('/')[0];
+    const sectionMap = {
+      vehicle: 'vehicles',
+      service: 'services',
+      part: 'parts'
+    };
+    const activeKey = sectionMap[baseSection] || baseSection;
+
+    document.querySelectorAll('[data-route]').forEach((link) => {
+      link.classList.toggle('active', link.dataset.route === activeKey);
+    });
+  }
