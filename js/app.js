@@ -1,7 +1,19 @@
 PreferencesStore.applyTheme(PreferencesStore.get('theme'));
 const appContainer = document.getElementById('app');
-const navToggle = document.getElementById('nav-toggle');
-const sidebarMenu = document.getElementById('sidebar-menu');
+
+const sidebar = new Sidebar({
+  items: [
+    { label: 'Resumen', path: 'dashboard', icono: ICONOS_NAV.resumen },
+    { label: 'Vehículos', path: 'vehicles', icono: ICONOS_NAV.vehiculos },
+    { label: 'Servicios', path: 'services', icono: ICONOS_NAV.servicios },
+    { label: 'Repuestos', path: 'parts', icono: ICONOS_NAV.repuestos },
+    { label: 'Combustible', path: 'fuel', icono: ICONOS_NAV.combustible },
+    { label: 'Historial', path: 'history', icono: ICONOS_NAV.historial }
+  ],
+  footerItems: [
+    { label: 'Ajustes', path: 'settings', icono: ICONOS_NAV.ajustes }
+  ]
+}).mount(document.getElementById('sidebar'));
 
 // limpia el contenedor y dibuja una vista provisional
 function renderPlaceholderView(title, subtitle) {
@@ -62,13 +74,5 @@ const routes = [
 const router = new Router(routes, (badHash) =>
   renderPlaceholderView('404 — Ruta no encontrada', `La ruta "${badHash}" no existe.`)
 );
-
-// abre o cierra el menu lateral en pantallas pequenas
-if (navToggle && sidebarMenu) {
-  navToggle.addEventListener('click', () => {
-    const isOpen = sidebarMenu.classList.toggle('open');
-    navToggle.setAttribute('aria-expanded', String(isOpen));
-  });
-}
 
 router.start();

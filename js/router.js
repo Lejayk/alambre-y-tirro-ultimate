@@ -104,7 +104,13 @@ class Router {
     const activeKey = sectionMap[baseSection] || baseSection;
 
     document.querySelectorAll('[data-route]').forEach((link) => {
-      link.classList.toggle('active', link.dataset.route === activeKey);
+      const esActivo = link.dataset.route === activeKey;
+      link.classList.toggle('active', esActivo);
+      if (esActivo) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
     });
   }
 }

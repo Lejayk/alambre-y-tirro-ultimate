@@ -8,7 +8,8 @@ const DEFAULT_PREFERENCES = {
   defaultVehicleId: null,
   dashboardPeriod: 'month',
   dashboardVehicleId: 'all',
-  lastRoute: '#dashboard'
+  lastRoute: '#dashboard',
+  sidebarCollapsed: false
 };
 
 const PreferencesStore = {
