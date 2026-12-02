@@ -1,4 +1,4 @@
-export class Router {
+class Router {
   constructor(routes, onNotFound) {
     this.routes = routes;
     this.onNotFound = onNotFound;

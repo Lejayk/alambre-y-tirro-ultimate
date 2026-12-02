@@ -1,5 +1,4 @@
-
-export function crearNodo(etiqueta, opciones = {}, hijos = []) {
+function crearNodo(etiqueta, opciones = {}, hijos = []) {
   const elemento = document.createElement(etiqueta);
 
   if (opciones.clases) {
@@ -41,9 +40,8 @@ export function crearNodo(etiqueta, opciones = {}, hijos = []) {
 
 /**
  * Elimina todos los hijos de un contenedor de forma segura.
- * @param {HTMLElement} contenedor
  */
-export function limpiarNodo(contenedor) {
+function limpiarNodo(contenedor) {
   while (contenedor.firstChild) {
     contenedor.removeChild(contenedor.firstChild);
   }
