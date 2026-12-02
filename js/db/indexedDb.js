@@ -78,5 +78,54 @@ const AppDatabase = {
         reject(new Error(this.formatDbError(event.target.error)));
       };
     });
+  },
+
+  // ejecuta una transaccion atomica sobre uno o varios stores
+  async runTransaction(storeNames, mode, callback) {
+    const database = await this.open();
+    const names = Array.isArray(storeNames) ? storeNames : [storeNames];
+
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(names, mode);
+      const stores = {};
+      names.forEach((name) => {
+        stores[name] = tx.objectStore(name);
+      });
+
+      let callbackResult;
+      try {
+        callbackResult = callback(stores, tx);
+      } catch (err) {
+        tx.abort();
+        reject(new Error(this.formatDbError(err)));
+        return;
+      }
+
+      tx.oncomplete = () => resolve(callbackResult);
+      tx.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
+      tx.onabort = (event) => reject(new Error(this.formatDbError(event.target.error)));
+    });
+  },
+
+  // obtiene todos los registros de un store
+  async getAll(storeName) {
+    const database = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(storeName, 'readonly');
+      const request = tx.objectStore(storeName).getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
+    });
+  },
+
+  // obtiene un registro por su id numerico
+  async getById(storeName, id) {
+    const database = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = database.transaction(storeName, 'readonly');
+      const request = tx.objectStore(storeName).get(Number(id));
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = (event) => reject(new Error(this.formatDbError(event.target.error)));
+    });
   }
 };
