@@ -7,6 +7,7 @@ class ServicioDetalleView {
     this.servicio = null;
     this.vehiculo = null;
     this.repuestos = [];
+    this.partes = null;
     this.toast = new Toast();
     this.estado = null;
     this.elemento = null;
@@ -85,6 +86,8 @@ class ServicioDetalleView {
       }, ['Eliminar'])
     ]);
 
+    const seccionRepuestos = crearNodo('section', { clases: 'detail-section' });
+
     this.elemento.append(
       crearNodo('a', { clases: 'back-link', atributos: { href: '#services' }, texto: '← Volver a servicios' }),
       crearNodo('header', { clases: 'detail-header' }, [
@@ -118,24 +121,7 @@ class ServicioDetalleView {
         crearNodo('h2', { clases: 'section-title', texto: 'Tareas' }),
         this.crearTareas()
       ]),
-      crearNodo('section', { clases: 'detail-section' }, [
-        crearNodo('div', { clases: 'form-section-header' }, [
-          crearNodo('h2', { clases: 'section-title', texto: 'Repuestos utilizados' }),
-          crearNodo('div', { clases: 'detail-actions' }, [
-            crearNodo('button', {
-              clases: 'btn btn--secondary btn--sm',
-              atributos: { type: 'button' },
-              eventos: { click: () => this.abrirAsociarRepuesto() }
-            }, ['Asociar existente']),
-            crearNodo('button', {
-              clases: 'btn btn--secondary btn--sm',
-              atributos: { type: 'button' },
-              eventos: { click: () => this.abrirFormularioRepuesto() }
-            }, ['Registrar repuesto'])
-          ])
-        ]),
-        this.crearRepuestos()
-      ]),
+      seccionRepuestos,
       crearNodo('div', { clases: 'summary-grid' }, [
         this.crearTotal('Tareas', formatearMoneda(totalTareas, moneda)),
         this.crearTotal('Repuestos', formatearMoneda(totalRepuestos, moneda)),
@@ -152,6 +138,18 @@ class ServicioDetalleView {
         ])
         : null
     );
+
+    this.partes = new ServiceParts({
+      servicio,
+      repuestos: this.repuestos,
+      preferencias: this.preferencias,
+      candidatos: () => this.candidatosRepuestos(),
+      alGuardarNuevo: (datos) => ServiciosRepo.crearRepuestoYAsociar(servicio.id, datos),
+      alAsociar: (id) => ServiciosRepo.asociarRepuesto(servicio.id, id),
+      alDesasociar: (id) => ServiciosRepo.desasociarRepuesto(servicio.id, id),
+      alNotificar: (mensaje, tipo) => this.toast.mostrar(mensaje, tipo),
+      alCambiar: () => this.recargar()
+    }).mount(seccionRepuestos);
   }
 
   crearDato(etiqueta, valor) {
@@ -186,180 +184,21 @@ class ServicioDetalleView {
     ])));
   }
 
-  crearRepuestos() {
-    const moneda = this.preferencias.moneda || 'USD';
+  async candidatosRepuestos() {
+    const [repuestos, servicios] = await Promise.all([
+      RepuestosRepo.listar(),
+      ServiciosRepo.listar()
+    ]);
 
-    if (!this.repuestos.length) {
-      return crearNodo('div', { clases: 'inline-empty' }, [
-        crearNodo('p', { clases: 'state-text', texto: 'Este servicio todavía no tiene repuestos asociados.' }),
-        crearNodo('div', { clases: 'detail-actions' }, [
-          crearNodo('button', {
-            clases: 'btn btn--secondary btn--sm',
-            atributos: { type: 'button' },
-            eventos: { click: () => this.abrirAsociarRepuesto() }
-          }, ['Asociar existente']),
-          crearNodo('button', {
-            clases: 'btn btn--secondary btn--sm',
-            atributos: { type: 'button' },
-            eventos: { click: () => this.abrirFormularioRepuesto() }
-          }, ['Registrar repuesto'])
-        ])
-      ]);
-    }
-
-    return crearNodo('ul', { clases: 'record-list' }, this.repuestos.map((repuesto) => crearNodo('li', {
-      clases: 'record-item'
-    }, [
-      crearNodo('div', { clases: 'record-main' }, [
-        crearNodo('span', { clases: 'badge badge--muted', texto: etiquetaCategoriaRepuesto(repuesto.category) }),
-        crearNodo('strong', { clases: 'record-title', texto: repuesto.name }),
-        crearNodo('span', {
-          clases: 'record-meta',
-          texto: `${repuesto.quantity} × ${formatearMoneda(repuesto.unitCost, moneda)}`
-        })
-      ]),
-      crearNodo('div', { clases: 'record-side' }, [
-        crearNodo('span', { clases: 'record-amount', texto: formatearMoneda(repuesto.totalCost, moneda) }),
-        crearNodo('button', {
-          clases: 'btn btn--ghost btn--sm btn--danger',
-          atributos: { type: 'button', 'aria-label': `Desasociar ${repuesto.name}` },
-          eventos: { click: () => this.desasociar(repuesto) }
-        }, ['Desasociar'])
-      ])
-    ])));
-  }
-
-  abrirFormularioRepuesto() {
-    let modal;
-    const formulario = new PartForm({
-      alEnviar: (form) => this.guardarRepuesto(form, modal)
+    const asociados = new Set();
+    servicios.forEach((servicio) => {
+      (servicio.partIds || []).forEach((id) => asociados.add(Number(id)));
     });
 
-    modal = new Modal({
-      titulo: 'Registrar repuesto',
-      contenido: [],
-      clase: 'modal--wide',
-      acciones: [
-        { etiqueta: 'Cancelar', variante: 'secondary', alHacerClick: () => modal.cerrar() },
-        { etiqueta: 'Guardar repuesto', variante: 'primary', alHacerClick: () => formulario.enviar() }
-      ]
-    }).abrir();
-
-    formulario.mount(modal.dialogo.querySelector('.modal-body'));
-    formulario.campos.name.input.focus();
-  }
-
-  async abrirAsociarRepuesto() {
-    try {
-      const [repuestos, servicios] = await Promise.all([
-        RepuestosRepo.listar(),
-        ServiciosRepo.listar()
-      ]);
-
-      const asociados = new Set();
-      servicios.forEach((servicio) => {
-        (servicio.partIds || []).forEach((id) => asociados.add(Number(id)));
-      });
-
-      const candidatos = repuestos.filter((repuesto) =>
-        !asociados.has(Number(repuesto.id)) &&
-        (!repuesto.vehicleId || Number(repuesto.vehicleId) === Number(this.servicio.vehicleId))
-      );
-
-      if (!candidatos.length) {
-        this.toast.mostrar('No hay repuestos pendientes para este vehículo.', 'info');
-        return;
-      }
-
-      const select = crearNodo('select', {
-        clases: 'field-input',
-        atributos: { id: 'asociar-repuesto' }
-      }, candidatos.map((repuesto) => crearNodo('option', {
-        atributos: { value: String(repuesto.id) },
-        texto: `${repuesto.name} · ${formatearMoneda(repuesto.totalCost, this.preferencias.moneda || 'USD')}`
-      })));
-
-      const contenido = crearNodo('div', { clases: 'form-grid' }, [
-        crearNodo('div', { clases: 'field' }, [
-          crearNodo('label', { clases: 'field-label', atributos: { for: 'asociar-repuesto' }, texto: 'Repuesto pendiente' }),
-          select
-        ])
-      ]);
-
-      let modal;
-      modal = new Modal({
-        titulo: 'Asociar repuesto existente',
-        contenido: [contenido],
-        acciones: [
-          { etiqueta: 'Cancelar', variante: 'secondary', alHacerClick: () => modal.cerrar() },
-          {
-            etiqueta: 'Asociar',
-            variante: 'primary',
-            alHacerClick: async () => {
-              try {
-                await ServiciosRepo.asociarRepuesto(this.servicio.id, Number(select.value));
-                modal.cerrar();
-                this.toast.mostrar('Repuesto asociado.', 'success');
-                await this.recargar();
-              } catch (error) {
-                this.toast.mostrar(error.message, 'error');
-              }
-            }
-          }
-        ]
-      }).abrir();
-
-      select.focus();
-    } catch (error) {
-      this.toast.mostrar(error.message, 'error');
-    }
-  }
-
-  async guardarRepuesto(formulario, modal) {
-    if (!formulario.validar({ ahora: new Date() })) {
-      formulario.enfocarPrimerError();
-      return;
-    }
-
-    const datos = formulario.obtenerDatos();
-    const boton = modal.dialogo.querySelector('.modal-actions .btn--primary');
-    formulario.establecerGuardando(true);
-    if (boton) {
-      boton.disabled = true;
-      boton.textContent = 'Guardando…';
-    }
-
-    try {
-      await ServiciosRepo.crearRepuestoYAsociar(this.servicio.id, datos);
-      modal.cerrar();
-      this.toast.mostrar('Repuesto registrado y asociado.', 'success');
-      await this.recargar();
-    } catch (error) {
-      formulario.establecerGuardando(false);
-      if (boton) {
-        boton.disabled = false;
-        boton.textContent = 'Guardar repuesto';
-      }
-      this.toast.mostrar(error.message, 'error');
-    }
-  }
-
-  async desasociar(repuesto) {
-    const confirmado = await new ConfirmDialog({
-      titulo: `Desasociar ${repuesto.name}`,
-      mensaje: 'El repuesto volverá a quedar pendiente y su importe se descontará del costo del servicio.',
-      etiquetaConfirmar: 'Desasociar'
-    }).abrir();
-
-    if (!confirmado) return;
-
-    try {
-      await ServiciosRepo.desasociarRepuesto(this.servicio.id, repuesto.id);
-      this.toast.mostrar('Repuesto desasociado.', 'success');
-      await this.recargar();
-    } catch (error) {
-      this.toast.mostrar(error.message, 'error');
-    }
+    return repuestos.filter((repuesto) =>
+      !asociados.has(Number(repuesto.id)) &&
+      (!repuesto.vehicleId || Number(repuesto.vehicleId) === Number(this.servicio.vehicleId))
+    );
   }
 
   async cambiarEstado() {
@@ -411,6 +250,7 @@ class ServicioDetalleView {
   }
 
   destroy() {
+    if (this.partes) this.partes.destroy();
     if (this.estado) this.estado.destroy();
     if (this.toast) this.toast.destroy();
     if (this.elemento) this.elemento.remove();
