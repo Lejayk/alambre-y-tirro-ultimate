@@ -1,4 +1,4 @@
-class Router {
+﻿class Router {
   constructor(routes, onNotFound) {
     this.routes = routes;
     this.onNotFound = onNotFound;
@@ -80,7 +80,7 @@ class Router {
 
     const matched = this.matchRoute(currentHash);
     if (!matched) {
-      document.title = 'Error — Alambre y Tirro Ultimate';
+      document.title = 'Error — Alambre & Tirro ULTIMATE';
       if (typeof this.onNotFound === 'function') {
         this.currentView = await this.onNotFound(currentHash);
       }
@@ -88,7 +88,7 @@ class Router {
     }
 
     const { route, params, cleanPath } = matched;
-    document.title = `${route.title} — Alambre y Tirro Ultimate`;
+    document.title = `${route.title} — Alambre & Tirro ULTIMATE`;
     this.updateActiveNav(cleanPath);
 
     this.currentView = await route.handler(params);

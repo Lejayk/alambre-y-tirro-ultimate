@@ -90,7 +90,9 @@ body.sidebar-collapsed {
 
 .brand-mark {
   flex-shrink: 0;
-  color: var(--accent);
+  display: block;
+  width: 34px;
+  height: 34px;
 }
 
 .brand-text {

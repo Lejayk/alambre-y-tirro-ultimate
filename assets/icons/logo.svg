@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Alambre &amp; Tirro ULTIMATE">
+  <defs>
+    <clipPath id="bobina">
+      <circle cx="64" cy="62" r="39"/>
+    </clipPath>
+  </defs>
+
+  <!-- Bobina de alambre -->
+  <g>
+    <circle cx="64" cy="62" r="40" fill="#15181d"/>
+    <g clip-path="url(#bobina)" stroke="#3d434c" stroke-width="2">
+      <line x1="64" y1="62" x2="64" y2="18"/>
+      <line x1="64" y1="62" x2="86" y2="24"/>
+      <line x1="64" y1="62" x2="102" y2="44"/>
+      <line x1="64" y1="62" x2="104" y2="68"/>
+      <line x1="64" y1="62" x2="92" y2="96"/>
+      <line x1="64" y1="62" x2="64" y2="106"/>
+      <line x1="64" y1="62" x2="36" y2="96"/>
+      <line x1="64" y1="62" x2="24" y2="68"/>
+      <line x1="64" y1="62" x2="26" y2="44"/>
+      <line x1="64" y1="62" x2="42" y2="24"/>
+    </g>
+    <g fill="none">
+      <circle cx="64" cy="62" r="35" stroke="#565d67" stroke-width="3"/>
+      <circle cx="64" cy="62" r="28" stroke="#454b54" stroke-width="4"/>
+      <circle cx="64" cy="62" r="21" stroke="#565d67" stroke-width="4"/>
+      <circle cx="64" cy="62" r="14" stroke="#3d434c" stroke-width="4"/>
+    </g>
+    <circle cx="64" cy="62" r="8" fill="#0d0f12" stroke="#6b727c" stroke-width="2"/>
+    <circle cx="64" cy="62" r="40" fill="none" stroke="#9aa0a8" stroke-width="3"/>
+  </g>
+
+  <!-- Alambres enredados -->
+  <g fill="none" stroke="#c6cbd2" stroke-width="5" stroke-linecap="round">
+    <path d="M27 42C12 55 13 79 32 89c14 7 26-5 20-16-5-9-19-5-17 6 1 7 9 9 14 5"/>
+    <path d="M99 27c18 13 21 41 8 55-9 10-25 8-26-4-1-9 11-13 18-7"/>
+    <path d="M16 74c27-13 65-9 94-23"/>
+  </g>
+
+  <!-- Llave inglesa -->
+  <g transform="rotate(45 64 64)" fill="#d9dcdf">
+    <path d="M50 46V30a14 14 0 0 1 28 0v16H69V30a5 5 0 0 0-10 0v16z"/>
+    <path d="M58.5 46h11v46a5.5 5.5 0 0 1-11 0z"/>
+  </g>
+
+  <!-- Rayo -->
+  <g transform="translate(36 34) scale(2.2)" fill="#f4f5f7">
+    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+  </g>
+</svg>

@@ -1,9 +1,5 @@
 // Iconos de la navegacion. Son paths propios, sin librerias externas.
 const ICONOS_NAV = {
-  marca: [
-    'M6 18a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z',
-    'M10.5 9.5H20V18h-9.5'
-  ],
   resumen: [
     'M4 4h7v7H4z',
     'M13 4h7v7h-7z',
@@ -82,9 +78,18 @@ class Sidebar {
       clases: 'brand',
       atributos: { href: '#dashboard', 'aria-label': 'Ir al Resumen' }
     }, [
-      crearIconoSvg(ICONOS_NAV.marca, { clases: 'brand-mark', tamano: 26 }),
+      crearNodo('img', {
+        clases: 'brand-mark',
+        atributos: {
+          src: './assets/icons/logo.svg',
+          alt: '',
+          width: 34,
+          height: 34,
+          decoding: 'async'
+        }
+      }),
       crearNodo('span', { clases: 'brand-text' }, [
-        crearNodo('span', { clases: 'brand-title', texto: 'ALAMBRE Y TIRRO' }),
+        crearNodo('span', { clases: 'brand-title', texto: 'ALAMBRE & TIRRO' }),
         crearNodo('span', { clases: 'brand-subtitle', texto: 'ULTIMATE' })
       ])
     ]);

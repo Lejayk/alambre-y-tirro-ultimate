@@ -1,28 +1,30 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Alambre y Tirro Ultimate — Control de Mantenimiento Vehicular</title>
+  <title>Alambre &amp; Tirro ULTIMATE — Control de Mantenimiento Vehicular</title>
+  <meta name="description" content="SPA para controlar el mantenimiento, las reparaciones y los gastos de tus vehículos.">
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/logo.svg">
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
   <div class="app-shell">
     <!-- Barra lateral izquierda -->
-    <aside class="sidebar" id="sidebar" aria-label="Navegación principal"></aside>
+    <aside class="sidebar" id="sidebar" aria-label="NavegaciÃ³n principal"></aside>
 
-    <!-- Columna derecha: selector de vehículos + vista activa -->
+    <!-- Columna derecha: selector de vehÃ­culos + vista activa -->
     <div class="workspace">
-      <header class="vehicle-bar" aria-label="Selector rápido de vehículos">
-        <button type="button" id="vehicle-prev" class="carousel-btn" aria-label="Vehículo anterior">‹</button>
+      <header class="vehicle-bar" aria-label="Selector rÃ¡pido de vehÃ­culos">
+        <button type="button" id="vehicle-prev" class="carousel-btn" aria-label="VehÃ­culo anterior">â€¹</button>
         <div id="vehicle-selector" class="vehicle-pills" role="tablist">
-          <!-- Aquí se renderizarán dinámicamente las píldoras de los vehículos -->
+          <!-- AquÃ­ se renderizarÃ¡n dinÃ¡micamente las pÃ­ldoras de los vehÃ­culos -->
         </div>
-        <button type="button" id="vehicle-next" class="carousel-btn" aria-label="Vehículo siguiente">›</button>
+        <button type="button" id="vehicle-next" class="carousel-btn" aria-label="VehÃ­culo siguiente">â€º</button>
       </header>
 
       <main id="app" class="app-main" tabindex="-1">
-        <p>Cargando aplicación...</p>
+        <p>Cargando aplicaciÃ³n...</p>
       </main>
     </div>
   </div>
