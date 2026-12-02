@@ -14,12 +14,51 @@ const AppDatabase = {
     return error.message || 'No se pudo completar la operacion en la base de datos.';
   },
 
+  // crea stores e indices durante la actualizacion de version
+  setupStores(database) {
+    if (!database.objectStoreNames.contains('vehicles')) {
+      const vehicleStore = database.createObjectStore('vehicles', { keyPath: 'id', autoIncrement: true });
+      vehicleStore.createIndex('alias', 'alias', { unique: false });
+      vehicleStore.createIndex('type', 'type', { unique: false });
+      vehicleStore.createIndex('fuelType', 'fuelType', { unique: false });
+      vehicleStore.createIndex('active', 'active', { unique: false });
+    }
+
+    if (!database.objectStoreNames.contains('services')) {
+      const serviceStore = database.createObjectStore('services', { keyPath: 'id', autoIncrement: true });
+      serviceStore.createIndex('vehicleId', 'vehicleId', { unique: false });
+      serviceStore.createIndex('date', 'date', { unique: false });
+      serviceStore.createIndex('type', 'type', { unique: false });
+      serviceStore.createIndex('category', 'category', { unique: false });
+      serviceStore.createIndex('status', 'status', { unique: false });
+      serviceStore.createIndex('partIds', 'partIds', { unique: false, multiEntry: true });
+    }
+
+    if (!database.objectStoreNames.contains('parts')) {
+      const partStore = database.createObjectStore('parts', { keyPath: 'id', autoIncrement: true });
+      partStore.createIndex('vehicleId', 'vehicleId', { unique: false });
+      partStore.createIndex('date', 'date', { unique: false });
+      partStore.createIndex('category', 'category', { unique: false });
+    }
+
+    if (!database.objectStoreNames.contains('fuelLogs')) {
+      const fuelStore = database.createObjectStore('fuelLogs', { keyPath: 'id', autoIncrement: true });
+      fuelStore.createIndex('vehicleId', 'vehicleId', { unique: false });
+      fuelStore.createIndex('date', 'date', { unique: false });
+      fuelStore.createIndex('fullTank', 'fullTank', { unique: false });
+    }
+  },
+
   // abre la conexion con indexeddb
   open() {
     if (this.db) return Promise.resolve(this.db);
 
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+      request.onupgradeneeded = (event) => {
+        this.setupStores(event.target.result);
+      };
 
       request.onblocked = () => {
         reject(new Error('Otra pestana tiene una version anterior abierta. Recarga la pagina.'));
