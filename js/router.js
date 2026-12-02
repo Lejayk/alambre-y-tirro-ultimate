@@ -53,9 +53,8 @@ class Router {
 
     return null;
   }
-}
 
-goBack(fallbackHash = '#dashboard') {
+  goBack(fallbackHash = '#dashboard') {
     if (this.historyStack.length > 1) {
       this.historyStack.pop();
       const previous = this.historyStack.pop();
@@ -108,3 +107,4 @@ goBack(fallbackHash = '#dashboard') {
       link.classList.toggle('active', link.dataset.route === activeKey);
     });
   }
+}
