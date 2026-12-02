@@ -441,6 +441,11 @@ body.sidebar-collapsed {
   color: var(--text-secondary);
 }
 
+.badge--warning {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+}
+
 /* ===== Vistas ===== */
 .view {
   display: flex;

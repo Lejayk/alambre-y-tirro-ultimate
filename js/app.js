@@ -78,7 +78,22 @@ const routes = [
   {
     path: 'parts',
     title: 'Repuestos',
-    handler: () => renderPlaceholderView('REPUESTOS', 'Control de piezas e insumos.')
+    handler: () => new PartsView(appContainer, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'part/new',
+    title: 'Registrar Repuesto',
+    handler: () => new PartFormView(appContainer, {}, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'part/:id/edit',
+    title: 'Editar Repuesto',
+    handler: (params) => new PartFormView(appContainer, params, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'part/:id',
+    title: 'Detalle de Repuesto',
+    handler: (params) => new PartDetailView(appContainer, params, preferenciasDeVista()).mount()
   },
   {
     path: 'fuel',

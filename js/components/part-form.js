@@ -2,6 +2,8 @@
 class PartForm {
   constructor(opciones = {}) {
     this.repuesto = opciones.repuesto || null;
+    this.vehiculos = opciones.vehiculos || [];
+    this.incluirVehiculo = Boolean(opciones.incluirVehiculo);
     this.alEnviar = opciones.alEnviar || null;
     this.campos = {};
     this.nodo = null;
@@ -11,6 +13,21 @@ class PartForm {
 
   mount(contenedor) {
     const repuesto = this.repuesto || {};
+
+    if (this.incluirVehiculo) {
+      this.campos.vehicleId = this.crearSelect({
+        id: 'part-vehicleId',
+        etiqueta: 'Vehículo (opcional)',
+        valor: repuesto.vehicleId || '',
+        opciones: [
+          { valor: '', etiqueta: 'Sin vehículo' },
+          ...this.vehiculos.map((vehiculo) => ({
+            valor: String(vehiculo.id),
+            etiqueta: vehiculo.alias
+          }))
+        ]
+      });
+    }
 
     this.campos.name = this.crearCampo({
       id: 'part-name',
@@ -113,6 +130,7 @@ class PartForm {
     }, [
       crearNodo('div', { clases: 'form-grid' }, [
         this.campos.name.contenedor,
+        ...(this.incluirVehiculo ? [this.campos.vehicleId.contenedor] : []),
         crearNodo('div', { clases: 'form-grid form-grid--pair' }, [
           this.campos.category.contenedor,
           this.campos.date.contenedor
@@ -195,8 +213,12 @@ class PartForm {
   }
 
   obtenerDatos() {
+    const vehicleId = this.incluirVehiculo
+      ? this.campos.vehicleId.input.value
+      : (this.repuesto ? this.repuesto.vehicleId : null);
+
     return normalizarRepuesto({
-      vehicleId: this.repuesto ? this.repuesto.vehicleId : null,
+      vehicleId,
       date: this.campos.date.input.value,
       name: this.campos.name.input.value,
       category: this.campos.category.input.value,
