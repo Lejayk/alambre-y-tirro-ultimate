@@ -35,5 +35,39 @@ const routes = [
     path: 'services',
     title: 'Servicios',
     handler: () => renderPlaceholderView('SERVICIOS', 'Mantenimientos y reparaciones.')
+  },
+  {
+    path: 'parts',
+    title: 'Repuestos',
+    handler: () => renderPlaceholderView('REPUESTOS', 'Control de piezas e insumos.')
+  },
+  {
+    path: 'fuel',
+    title: 'Combustible',
+    handler: () => renderPlaceholderView('COMBUSTIBLE', 'Registro de cargas y rendimiento.')
+  },
+  {
+    path: 'history',
+    title: 'Historial',
+    handler: () => renderPlaceholderView('HISTORIAL', 'Línea de tiempo de servicios y cargas.')
+  },
+  {
+    path: 'settings',
+    title: 'Ajustes',
+    handler: () => renderPlaceholderView('AJUSTES', 'Preferencias, respaldo JSON y almacenamiento.')
   }
 ];
+
+const router = new Router(routes, (badHash) =>
+  renderPlaceholderView('404 — Ruta no encontrada', `La ruta "${badHash}" no existe.`)
+);
+
+// abre o cierra el menu lateral en pantallas pequenas
+if (navToggle && sidebarMenu) {
+  navToggle.addEventListener('click', () => {
+    const isOpen = sidebarMenu.classList.toggle('open');
+    navToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+}
+
+router.start();
