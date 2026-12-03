@@ -39,6 +39,11 @@ const ICONOS_NAV = {
     'M15 5v4',
     'M7 15v4'
   ],
+  descargar: [
+    'M12 3v12',
+    'M7 10l5 5 5-5',
+    'M5 21h14'
+  ],
   colapsar: 'M15 6l-6 6 6 6'
 };
 

@@ -11,6 +11,7 @@ const sidebar = new Sidebar({
     { label: 'Historial', path: 'history', icono: ICONOS_NAV.historial }
   ],
   footerItems: [
+    { label: 'Instalar app', path: 'instalar', icono: ICONOS_NAV.descargar },
     { label: 'Ajustes', path: 'settings', icono: ICONOS_NAV.ajustes }
   ],
   colapsado: Boolean(PreferencesStore.get('sidebarCollapsed')),
@@ -118,6 +119,11 @@ const routes = [
     path: 'settings',
     title: 'Ajustes',
     handler: () => new AjustesView(appContainer, preferenciasDeVista()).mount()
+  },
+  {
+    path: 'instalar',
+    title: 'Instalar aplicación',
+    handler: () => new InstalarView(appContainer, preferenciasDeVista()).mount()
   }
 ];
 

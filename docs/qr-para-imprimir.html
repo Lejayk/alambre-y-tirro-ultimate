@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR para instalar — Alambre &amp; Tirro ULTIMATE</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #f5f5f4;
+      color: #1c1917;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .hoja {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 24mm 20mm;
+      background: #ffffff;
+      border: 1px solid #e7e5e4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .marca {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10mm;
+    }
+    .marca img { width: 48px; height: 48px; }
+    .marca strong { font-size: 18px; letter-spacing: 0.04em; }
+    .marca span { display: block; font-size: 11px; letter-spacing: 0.22em; color: #78716c; }
+    h1 { font-size: 28px; margin: 0 0 4mm; }
+    .bajada { margin: 0 0 8mm; color: #57534e; font-size: 15px; max-width: 140mm; }
+    .qr {
+      padding: 8mm;
+      border: 2px solid #1c1917;
+      border-radius: 4mm;
+    }
+    .qr img { display: block; width: 95mm; height: 95mm; }
+    .url {
+      margin: 6mm 0 8mm;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      word-break: break-all;
+    }
+    ol {
+      text-align: left;
+      max-width: 150mm;
+      margin: 0 0 8mm;
+      padding-left: 6mm;
+      color: #44403c;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .pie {
+      margin-top: auto;
+      padding-top: 6mm;
+      border-top: 1px solid #e7e5e4;
+      width: 100%;
+      color: #78716c;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+    }
+    @media print {
+      body { padding: 0; background: #fff; }
+      .hoja { border: none; margin: 0; width: auto; min-height: auto; padding: 18mm; }
+    }
+  </style>
+</head>
+<body>
+  <main class="hoja">
+    <div class="marca">
+      <img src="../assets/icons/logo.svg" alt="">
+      <div>
+        <strong>ALAMBRE &amp; TIRRO</strong>
+        <span>ULTIMATE</span>
+      </div>
+    </div>
+
+    <h1>Instalá la aplicación</h1>
+    <p class="bajada">
+      Escaneá el código con la cámara del celular y seguí las instrucciones.
+      Queda como una app en la pantalla de inicio y funciona sin conexión.
+    </p>
+
+    <div class="qr">
+      <img src="../assets/icons/qr-instalar.svg" alt="Código QR para instalar la aplicación">
+    </div>
+
+    <p class="url">lejayk.github.io/alambre-y-tirro-ultimate</p>
+
+    <ol>
+      <li><strong>Android:</strong> abrí el enlace en Chrome y elegí “Instalar aplicación”.</li>
+      <li><strong>iPhone:</strong> abrí el enlace en Safari, tocá Compartir y “Añadir a pantalla de inicio”.</li>
+      <li>La primera visita necesita internet. Después, tus datos quedan en el dispositivo.</li>
+    </ol>
+
+    <div class="pie">
+      <span>Sistema de control de mantenimiento de vehículos</span>
+      <span>2026C</span>
+    </div>
+  </main>
+</body>
+</html>

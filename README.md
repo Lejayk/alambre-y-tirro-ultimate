@@ -51,6 +51,8 @@ Abrir la URL que imprime la consola. Alternativa: extensión Live Server de VS C
 ```
 .
 ├─ index.html                 único HTML; carga los scripts en orden
+├─ manifest.webmanifest       metadatos de la PWA
+├─ sw.js                      Service Worker (App Shell sin conexión)
 ├─ css/
 │  ├─ styles.css              base, shell, componentes compartidos
 │  ├─ dashboard.css           estilos del Resumen
@@ -191,6 +193,23 @@ Para actualizar el despliegue después de nuevos cambios:
 ```bash
 git push origin main:gh-pages
 ```
+
+## PWA
+
+La aplicación es instalable y funciona sin conexión después de la primera visita.
+
+- `manifest.webmanifest` con íconos 192, 512 y una versión maskable.
+- `sw.js` cachea el App Shell (HTML, CSS, JS, Chart.js, íconos) y responde
+  `index.html` para las navegaciones cuando no hay red.
+- El registro se hace en `js/pwa.js`, solo en HTTPS o localhost.
+- Guía e instalación en `#instalar` (también en la barra lateral como
+  **Instalar app**).
+- QR para imprimir: `docs/qr-para-imprimir.html` y `docs/qr-instalacion.png`.
+  Apunta a `#instalar`.
+- Después de cada despliegue hay que subir `CACHE_VERSION` en `sw.js` para que
+  los celulares descarguen la versión nueva.
+- En iPhone no existe el aviso automático: se instala desde Compartir → “Añadir a
+  pantalla de inicio”. La vista lo explica.
 
 ## Capturas
 
