@@ -88,7 +88,7 @@ class ServicioDetalleView {
 
     const seccionRepuestos = crearNodo('section', { clases: 'detail-section' });
 
-    this.elemento.append(
+    const bloques = [
       crearNodo('a', { clases: 'back-link', atributos: { href: '#services' }, texto: '← Volver a servicios' }),
       crearNodo('header', { clases: 'detail-header' }, [
         crearNodo('div', {}, [
@@ -137,7 +137,9 @@ class ServicioDetalleView {
           crearNodo('p', { clases: 'detail-notes', texto: servicio.notes })
         ])
         : null
-    );
+    ].filter(Boolean);
+
+    this.elemento.append(...bloques);
 
     this.partes = new ServiceParts({
       servicio,

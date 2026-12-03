@@ -31,7 +31,7 @@
 .dash-resumen {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.7rem;
 }
 
 .dash-rango {
@@ -41,99 +41,100 @@
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.6rem;
 }
 
 .kpi-card {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 1rem 1.1rem;
+  gap: 0.15rem;
+  padding: 0.65rem 0.8rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .kpi-label {
   color: var(--text-secondary);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
+  font-size: 0.64rem;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .kpi-value {
-  font-size: 1.5rem;
-  line-height: 1.1;
+  font-size: 1.15rem;
+  line-height: 1.15;
 }
 
 .kpi-note {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: 0.68rem;
 }
 
 .dash-band {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem 0.75rem;
+  padding: 0.6rem 0.8rem;
   background-color: var(--bg-sidebar);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .dash-band-item {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
+  min-width: 0;
 }
 
 .dash-band-value {
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 .chart-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
 }
 
 .chart-card {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
-  padding: 1rem;
+  padding: 0.7rem 0.8rem;
   background-color: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .chart-card-header {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
 }
 
 .chart-card-title {
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 .chart-card-subtitle {
   color: var(--text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.7rem;
 }
 
 .chart-body {
   display: flex;
   align-items: stretch;
-  min-height: 260px;
+  min-height: 190px;
 }
 
 .chart-canvas {
   position: relative;
   flex: 1;
-  height: 260px;
+  height: 190px;
   min-width: 0;
 }
 
@@ -159,7 +160,19 @@
     grid-template-columns: 1fr;
   }
 
-  .kpi-value {
-    font-size: 1.25rem;
+  .kpi-note {
+    display: none;
+  }
+
+  .chart-card-subtitle {
+    display: none;
+  }
+
+  .chart-canvas {
+    height: 160px;
+  }
+
+  .chart-body {
+    min-height: 160px;
   }
 }
