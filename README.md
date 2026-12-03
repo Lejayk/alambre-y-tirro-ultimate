@@ -1,90 +1,200 @@
-# Sistema de Control de Mantenimiento de Vehículos
+# Alambre & Tirro ULTIMATE
 
-Aplicación web para administrar vehículos, mantenimientos y reparaciones, repuestos, cargas de combustible e historial de gastos.
+Sistema de control de mantenimiento de vehículos: gastos, servicios, repuestos, combustible e historial.
+SPA sin backend, con los datos guardados en el navegador.
 
-## Alcance y tecnologías
+Proyecto final de **Clientes Web** — Universidad Rafael Urdaneta, trimestre 2026C.
+Requerimientos: `REQ-2026C-VEH-01` (versión 1.3).
 
-- SPA implementada con HTML, CSS y JavaScript vanilla; sin frameworks ni Web Components.
-- IndexedDB para los datos y LocalStorage únicamente para preferencias.
-- Chart.js local para los gráficos del Resumen.
-- Interfaz en español y persistencia de datos local en el navegador.
-- La PWA es una mejora opcional.
+## Funcionalidades
 
-El alcance funcional y las reglas de validación se basan en los requerimientos del proyecto. Las decisiones no especificadas se documentarán aquí a medida que se implemente la aplicación.
+- **Vehículos** (`#vehicles`): alta, edición, archivo/reactivación, eliminación con
+  cascada, filtros por tipo/combustible/estado, búsqueda y ficha con totales.
+- **Servicios** (`#services`): mantenimientos y reparaciones con tareas, costos,
+  mano de obra, repuestos asociados, cambio de estado y filtros por vehículo,
+  tipo, categoría, estado y rango de fechas.
+- **Repuestos** (`#parts`): pendientes y asociados por separado, alta desde el
+  servicio o desde la vista, edición, eliminación y asociación 1:1 con servicios.
+- **Combustible** (`#fuel`): cargas con litros, precio, tanque lleno, totales del
+  período y rendimiento tanque a tanque.
+- **Historial** (`#history`): línea de tiempo unificada de servicios y cargas con
+  filtros y totales.
+- **Resumen** (`#dashboard`): indicadores del período, cinco gráficos y últimos
+  cinco registros.
+- **Ajustes** (`#settings`): preferencias, exportación e importación de respaldo
+  JSON, uso del almacenamiento y borrado total con confirmación por texto.
+
+## Tecnologías
+
+- HTML, CSS y **JavaScript vanilla** con scripts clásicos (sin frameworks, sin
+  build, sin Web Components).
+- **IndexedDB** para las entidades y **LocalStorage** solo para preferencias.
+- **Chart.js 4.6.2**, fijado y versionado en `vendor/chart.js/chart.umd.js`. No
+  se carga desde CDN.
+- Formato de números, importes y fechas con `Intl`.
 
 ## Ejecución local
 
-El proyecto no tiene paso de build. Usa ES modules, por lo que no funciona abriendo `index.html` con doble clic (`file://`): necesita un servidor.
+El proyecto no tiene paso de build. Necesita un servidor porque IndexedDB no
+funciona desde `file://`:
 
 ```bash
 npx serve .
 ```
 
-Abrir la URL que imprime la consola (por defecto `http://localhost:3000`).
-
-Alternativa: extensión Live Server de VS Code.
+Abrir la URL que imprime la consola. Alternativa: extensión Live Server de VS Code.
 
 ## Estructura
 
 ```
 .
-├─ index.html
-├─ manifest.webmanifest
-├─ sw.js
-├─ assets/
-│  ├─ icons/            logo e iconos de la aplicación
-│  └─ vehicles/         una imagen por tipo de vehículo
+├─ index.html                 único HTML; carga los scripts en orden
 ├─ css/
-│  ├─ main.css          único punto de entrada; solo @import
-│  ├─ base.css          reset, tokens de diseño y temas
-│  ├─ layout.css        estructura de página, navegación y grillas
-│  ├─ components.css    botones, campos, tarjetas, modales, tablas, avisos
-│  └─ views.css         estilos propios de cada vista
+│  ├─ styles.css              base, shell, componentes compartidos
+│  ├─ dashboard.css           estilos del Resumen
+│  ├─ historial.css           estilos del Historial
+│  └─ ajustes.css             estilos de Ajustes
 ├─ js/
-│  ├─ app.js            arranque de la aplicación
-│  ├─ router.js         rutas por hash, parámetros, título y estado de error
-│  ├─ core/             utilidades sin dependencias del dominio
-│  ├─ data/             acceso a IndexedDB y LocalStorage
-│  ├─ domain/           reglas y cálculos del negocio
-│  ├─ components/       pseudocomponentes reutilizables
-│  └─ views/            una vista por ruta
-├─ vendor/
-│  └─ chart.js/         Chart.js versionado localmente, sin CDN
+│  ├─ app.js                  arranque, rutas y preferencias de las vistas
+│  ├─ router.js               rutas por hash, parámetros, título y destroy()
+│  ├─ utils/
+│  │  ├─ dom.js               crearNodo, limpiarNodo y crearIconoSvg
+│  │  └─ formato.js           Intl, ISO local y conversión de distancia
+│  ├─ domain/                 reglas puras, sin DOM ni almacenamiento
+│  │  ├─ vehiculos.js
+│  │  ├─ servicios.js
+│  │  ├─ repuestos.js
+│  │  ├─ combustible.js       rendimiento tanque a tanque
+│  │  ├─ analisis.js          períodos, indicadores y series de gráficos
+│  │  └─ respaldo.js          validación del respaldo JSON
+│  ├─ data/                   acceso a IndexedDB y LocalStorage
+│  │  ├─ vehiculos.js
+│  │  ├─ servicios.js
+│  │  ├─ repuestos.js
+│  │  ├─ combustible.js
+│  │  ├─ respaldo.js
+│  │  └─ catalogo.js          marcas y modelos
+│  ├─ components/             un archivo por pseudocomponente
+│  └─ views/                  una vista por ruta
+├─ assets/
+│  ├─ icons/logo.svg          emblema vectorial
+│  └─ vehicles/               una imagen propia por tipo de vehículo
+├─ vendor/chart.js/           Chart.js local
 └─ docs/
-   ├─ modelo.md         modelo de datos y reglas de integridad
-   └─ screenshots/      capturas de cada vista
+   ├─ modelo.md               stores, claves, índices e invariantes
+   ├─ plan-trabajo.md         reparto de trabajo del equipo
+   └─ screenshots/            capturas para el informe
 ```
 
-Chart.js se descarga una única vez y se versiona en `vendor/chart.js/`. No se carga desde CDN, para que la aplicación funcione sin conexión.
+## Pseudocomponentes
 
-## Reglas de arquitectura
+Cada componente es una clase con estado, `render()` y `destroy()`. No extiende
+`HTMLElement` ni usa `customElements.define`.
 
-1. **Dirección única de dependencias:** `core → data → domain → components → views`. Un módulo nunca importa desde una capa superior.
-2. **Las vistas no acceden al almacenamiento.** Ningún componente importa `db.js` ni `preferences.js` directamente; los datos llegan a través de la capa `data`.
-3. **Un archivo por pseudocomponente**, con ciclo de vida `mount()`, `render()` y `destroy()`. No se usan Web Components.
-4. **Toda vista destruye los componentes que reemplaza**, incluidos los gráficos de Chart.js.
-5. **Ningún texto del usuario se inserta con `innerHTML`.** El DOM se construye con `crearNodo()` (`core/dom.js`), que escribe con `textContent`.
-6. **Ningún archivo supera ~400 líneas.** Si crece, se divide por responsabilidad.
+| Componente | Archivo | Rol |
+|---|---|---|
+| `Router` | `js/router.js` | rutas por hash, `:id`, título y ciclo de vida |
+| `Sidebar` | `js/components/sidebar.js` | navegación, colapso persistido y teclado |
+| `Modal` | `js/components/modal.js` | `<dialog>` con foco atrapado, Esc y retorno de foco |
+| `ConfirmDialog` | `js/components/confirm-dialog.js` | confirmación con impacto |
+| `ConfirmTextDialog` | `js/components/confirm-text-dialog.js` | confirmación por palabra |
+| `Toast` | `js/components/toast.js` | avisos no bloqueantes (singleton) |
+| `LoadingState` | `js/components/loading-state.js` | estado de carga |
+| `EmptyState` | `js/components/empty-state.js` | estado vacío con acción |
+| `ErrorState` | `js/components/error-state.js` | error con reintento |
+| `VehicleCard` | `js/components/vehicle-card.js` | tarjeta de vehículo |
+| `VehicleForm` | `js/components/vehicle-form.js` | formulario de vehículo |
+| `FilterBar` | `js/components/filter-bar.js` | filtros del listado de vehículos |
+| `ServiceForm` | `js/components/service-form.js` | servicio con tareas dinámicas |
+| `ServiceParts` | `js/components/service-parts.js` | repuestos del servicio |
+| `PartForm` | `js/components/part-form.js` | formulario de repuesto |
+| `FuelForm` | `js/components/fuel-form.js` | formulario de carga |
+| `ChartCard` | `js/components/chart-card.js` | gráfico con `destroy()` de Chart.js |
+| `DashboardCharts` | `js/components/dashboard-charts.js` | los cinco gráficos del Resumen |
 
-## Convención de nombres
+Vistas: `vehiculos`, `vehiculo-detalle`, `servicios`, `servicio-form`,
+`servicio-detalle`, `repuestos`, `repuesto-form`, `repuesto-detalle`,
+`combustible`, `historial`, `dashboard`, `ajustes`.
 
-- Los artefactos que nombra el documento de requerimientos conservan su nombre: `Router`, `Modal`, `ConfirmDialog`, `Toast`, `LoadingState`, `EmptyState`, `ErrorState`, `VehicleCard`, `FilterBar`, `ChartCard`, `mount()`, `render()`, `destroy()`.
-- Los campos persistidos van en inglés y camelCase (`vehicleId`, `fuelType`, `partIds`).
-- La interfaz va en español.
-- El resto de los identificadores internos se escriben en español.
+## Modelo de datos
 
-## Requerimientos principales
+Detalle completo en `docs/modelo.md`. Resumen:
 
-- Gestionar vehículos, servicios, repuestos y cargas de combustible.
-- Consultar historial y un Resumen con gastos, rendimiento y gráficos.
-- Exportar e importar respaldos JSON con validación e integridad referencial.
-- Mantener los datos en IndexedDB; guardar solo preferencias en LocalStorage.
-- Usar una interfaz accesible y adaptable a móviles.
+| Store | Clave | Índices |
+|---|---|---|
+| `vehicles` | `id` autoincremental | `alias`, `type`, `fuelType`, `active` |
+| `services` | `id` autoincremental | `vehicleId`, `date`, `type`, `category`, `status`, `partIds` (multiEntry) |
+| `parts` | `id` autoincremental | `vehicleId`, `date`, `category` |
+| `fuelLogs` | `id` autoincremental | `vehicleId`, `date`, `fullTank` |
+
+Los IDs son enteros autoincrementales. Todas las entidades guardan `createdAt` y
+`updatedAt` en ISO 8601 local (`YYYY-MM-DDTHH:mm`).
+
+## Reglas implementadas
+
+- El odómetro solo aumenta; servicios y cargas actualizan el vehículo cuando la
+  lectura es mayor.
+- Los importes se guardan como números; se redondean al mostrar y se rechazan
+  negativos.
+- Los servicios pendientes se etiquetan y no suman a los totales.
+- Un repuesto pertenece como máximo a un servicio; al eliminar el servicio queda
+  pendiente, y al eliminarlo se quita su ID de los servicios.
+- Toda operación de varios stores va en una sola transacción de IndexedDB.
+- Los borrados destructivos confirman con el impacto.
+- El texto del usuario se inserta con `textContent`, nunca con `innerHTML`.
 
 ## Decisiones de diseño
 
-Pendiente de completar. Cada decisión debe indicar el problema, la alternativa elegida y el motivo.
+- **Scripts clásicos en vez de ES modules.** Se mantiene el orden de `index.html`
+  para no requerir build ni cambiar el trabajo del compañero. Cada archivo expone
+  una clase o un objeto global con nombre único.
+- **Las vistas no leen almacenamiento.** `app.js` resuelve las preferencias y las
+  inyecta; los componentes se comunican por callbacks.
+- **Chart.js local y fijado** para que la aplicación funcione sin conexión.
+- **Imágenes propias por tipo de vehículo** en `assets/vehicles/`; no se enlazan
+  imágenes externas.
+- **Respaldo con `schemaVersion: 1`**. La importación valida estructura, tipos e
+  integridad referencial y escribe en una sola transacción.
 
-## Estado
+## Respaldo
 
-Estructura del repositorio definida. Sin funcionalidad implementada.
+```json
+{
+  "schemaVersion": 1,
+  "app": "vehicle-maintenance",
+  "exportedAt": "2026-12-03T10:00",
+  "preferences": { "theme": "dark", "distanceUnit": "km", "currency": "USD" },
+  "data": { "vehicles": [], "services": [], "parts": [], "fuelLogs": [] }
+}
+```
+
+## Despliegue
+
+La aplicación es estática y usa rutas por hash, así que no necesita rewrites.
+
+Estado: rama `gh-pages` preparada. Para publicarla, en GitHub:
+**Settings → Pages → Source: Deploy from a branch → Branch: `gh-pages` / root**.
+URL esperada: <https://lejayk.github.io/alambre-y-tirro-ultimate/>.
+
+## Capturas
+
+En `docs/screenshots/`:
+
+- `resumen.jpeg` — indicadores y gráficos del período.
+- `vehiculos.jpeg` — listado con filtros y tarjetas.
+- `servicios.jpeg` — listado con tareas, repuestos y estados.
+- `repuestos.jpeg` — pendientes y asociados.
+- `combustible.jpeg` — cargas, totales y rendimiento.
+- `historial.jpeg` — línea de tiempo unificada.
+- `ajustes.jpeg` — preferencias, respaldo y almacenamiento.
+
+## Pendientes conocidos
+
+- Fotos personalizadas por vehículo con normalización y optimización: asignado a
+  Landaeta, especificación en `docs/tarea-fotos-vehiculos.md`.
+- Paginación o carga incremental a partir de 100 registros por lista.
+- PWA (plus opcional) no implementada.
+
+## Autores
+
+Leandro Jay y Santiago Landaeta.

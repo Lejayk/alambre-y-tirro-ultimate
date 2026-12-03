@@ -1,1 +1,7 @@
-/* Estilos de la vista Historial. Solo edita Landaeta en la rama feat/historial. */
+/* Estilos de la vista Historial. */
+.record-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
