@@ -172,9 +172,15 @@ Los IDs son enteros autoincrementales. Todas las entidades guardan `createdAt` y
 
 La aplicación es estática y usa rutas por hash, así que no necesita rewrites.
 
-Estado: rama `gh-pages` preparada. Para publicarla, en GitHub:
+Estado: rama `gh-pages` publicada con el proyecto. Para activarla, en GitHub:
 **Settings → Pages → Source: Deploy from a branch → Branch: `gh-pages` / root**.
-URL esperada: <https://lejayk.github.io/alambre-y-tirro-ultimate/>.
+URL: <https://lejayk.github.io/alambre-y-tirro-ultimate/>.
+
+Para actualizar el despliegue después de nuevos cambios:
+
+```bash
+git push origin main:gh-pages
+```
 
 ## Capturas
 
