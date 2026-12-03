@@ -1,371 +1,345 @@
-// Vista #settings: preferencias, respaldo JSON y almacenamiento.
+// Vista #settings: preferencias, respaldo y almacenamiento
+
 class AjustesView {
   constructor(contenedor, preferencias = {}) {
     this.contenedor = contenedor;
     this.preferencias = preferencias;
-    this.vehiculos = [];
     this.elemento = null;
-    this.estado = null;
-    this.toast = new Toast();
-    this.zonaAlmacenamiento = null;
+    this.vehiculos = [];
+    this.dialogoActivo = null;
+    this.infoAlmacenamiento = {
+      usado: 'Calculando...',
+      cuota: 'Calculando...',
+      persistente: 'Verificando...'
+    };
   }
 
   async mount() {
     limpiarNodo(this.contenedor);
-    this.estado = new LoadingState({ mensaje: 'Cargando ajustes…' })
-      .mount(this.contenedor);
 
-    try {
-      this.vehiculos = await VehiculosRepo.listar();
-      this.destruirEstado();
-      this.render();
-      await this.actualizarEstimacion();
-    } catch (error) {
-      this.destruirEstado();
-      this.estado = new ErrorState({
-        titulo: 'No se pudieron cargar los ajustes',
-        mensaje: error.message,
-        accion: { etiqueta: 'Reintentar', alHacerClick: () => this.mount() }
-      }).mount(this.contenedor);
-    }
-
-    return this;
-  }
-
-  render() {
     this.elemento = crearNodo('section', { clases: 'view' }, [
       crearNodo('header', { clases: 'view-header' }, [
         crearNodo('div', {}, [
           crearNodo('h1', { clases: 'view-title', texto: 'Ajustes' }),
-          crearNodo('p', { clases: 'view-subtitle', texto: 'Preferencias, respaldo y uso del almacenamiento.' })
+          crearNodo('p', { clases: 'view-subtitle', texto: 'Preferencias, respaldo y almacenamiento.' })
         ])
       ]),
-      this.crearPreferencias(),
-      this.crearRespaldo(),
-      this.crearAlmacenamiento()
+      crearNodo('div', { clases: 'view-content' })
     ]);
 
     this.contenedor.appendChild(this.elemento);
+    await this.cargarEstadoInicial();
+    return this;
   }
 
-  crearPreferencias() {
+  // carga vehiculos y estadisticas de almacenamiento del navegador
+  async cargarEstadoInicial() {
+    try {
+      this.vehiculos = await VehiculosRepo.listar();
+    } catch (error) {
+      this.vehiculos = [];
+    }
+
+    await this.actualizarInfoAlmacenamiento();
+    this.render();
+  }
+
+  // consulta cuota estimada y estado de persistencia del navegador
+  async actualizarInfoAlmacenamiento() {
+    if (navigator.storage && navigator.storage.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        const usadoMb = ((est.usage || 0) / (1024 * 1024)).toFixed(2);
+        const cuotaMb = ((est.quota || 0) / (1024 * 1024)).toFixed(0);
+        this.infoAlmacenamiento.usado = `${usadoMb} MB`;
+        this.infoAlmacenamiento.cuota = `${cuotaMb} MB`;
+      } catch (error) {
+        this.infoAlmacenamiento.usado = 'No disponible';
+        this.infoAlmacenamiento.cuota = 'No disponible';
+      }
+    } else {
+      this.infoAlmacenamiento.usado = 'No soportado';
+      this.infoAlmacenamiento.cuota = 'No soportado';
+    }
+
+    if (navigator.storage && navigator.storage.persisted) {
+      try {
+        const esPersistente = await navigator.storage.persisted();
+        this.infoAlmacenamiento.persistente = esPersistente ? 'Activado (protegido)' : 'No garantizado';
+      } catch (error) {
+        this.infoAlmacenamiento.persistente = 'No disponible';
+      }
+    } else {
+      this.infoAlmacenamiento.persistente = 'No soportado';
+    }
+  }
+
+  // notifica al usuario con el Toast global de la aplicacion
+  notificar(mensaje, tipo = 'success') {
+    if (typeof Toast === 'undefined') return;
+    if (!this.toast) this.toast = new Toast();
+    this.toast.mostrar(mensaje, tipo);
+  }
+
+  // construye la tarjeta de preferencias de interfaz y unidades
+  crearTarjetaPreferencias() {
     const prefs = PreferencesStore.getAll();
 
-    const tema = this.crearSelect('ajuste-tema', 'Tema', [
-      { valor: 'dark', etiqueta: 'Oscuro' },
-      { valor: 'light', etiqueta: 'Claro' }
-    ], prefs.theme);
-
-    const formato = this.crearSelect('ajuste-formato', 'Formato de fecha', [
-      { valor: 'dd/mm/yyyy', etiqueta: 'DD/MM/AAAA' },
-      { valor: 'mm/dd/yyyy', etiqueta: 'MM/DD/AAAA' },
-      { valor: 'yyyy-mm-dd', etiqueta: 'AAAA-MM-DD' }
-    ], prefs.dateFormat);
-
-    const unidad = this.crearSelect('ajuste-unidad', 'Unidad de distancia', [
-      { valor: 'km', etiqueta: 'Kilómetros' },
-      { valor: 'mi', etiqueta: 'Millas' }
-    ], prefs.distanceUnit);
-
-    const moneda = this.crearSelect('ajuste-moneda', 'Moneda', [
-      { valor: 'USD', etiqueta: 'USD' },
-      { valor: 'EUR', etiqueta: 'EUR' },
-      { valor: 'VES', etiqueta: 'VES' }
-    ], prefs.currency);
-
-    const vehiculo = this.crearSelect('ajuste-vehiculo', 'Vehículo por defecto', [
-      { valor: '', etiqueta: 'Ninguno' },
-      ...this.vehiculos.map((item) => ({ valor: String(item.id), etiqueta: item.alias }))
-    ], prefs.defaultVehicleId ? String(prefs.defaultVehicleId) : '');
-
-    const boton = crearNodo('button', {
-      clases: 'btn btn--primary',
-      atributos: { type: 'button' },
-      eventos: { click: () => this.guardarPreferencias() }
-    }, ['Guardar preferencias']);
-
-    return crearNodo('section', { clases: 'settings-panel' }, [
-      crearNodo('h2', { clases: 'section-title', texto: 'Preferencias' }),
-      crearNodo('div', { clases: 'settings-grid' }, [tema, formato, unidad, moneda, vehiculo]),
-      crearNodo('div', { clases: 'form-actions' }, [boton])
+    const selectTema = crearNodo('select', { atributos: { id: 'pref-theme' } }, [
+      crearNodo('option', { atributos: { value: 'dark', ...(prefs.theme === 'dark' ? { selected: 'selected' } : {}) }, texto: 'Oscuro' }),
+      crearNodo('option', { atributos: { value: 'light', ...(prefs.theme === 'light' ? { selected: 'selected' } : {}) }, texto: 'Claro' })
     ]);
-  }
 
-  crearSelect(id, etiqueta, opciones, valor) {
-    const select = crearNodo('select', {
-      clases: 'field-input',
-      atributos: { id }
-    }, opciones.map((opcion) => crearNodo('option', {
-      atributos: { value: opcion.valor },
-      texto: opcion.etiqueta
-    })));
-
-    select.value = valor || '';
-
-    return crearNodo('div', { clases: 'field' }, [
-      crearNodo('label', { clases: 'field-label', atributos: { for: id }, texto: etiqueta }),
-      select
+    const selectFecha = crearNodo('select', { atributos: { id: 'pref-date' } }, [
+      crearNodo('option', { atributos: { value: 'dd/mm/yyyy', ...(prefs.dateFormat === 'dd/mm/yyyy' ? { selected: 'selected' } : {}) }, texto: 'DD/MM/AAAA' }),
+      crearNodo('option', { atributos: { value: 'mm/dd/yyyy', ...(prefs.dateFormat === 'mm/dd/yyyy' ? { selected: 'selected' } : {}) }, texto: 'MM/DD/AAAA' }),
+      crearNodo('option', { atributos: { value: 'yyyy-mm-dd', ...(prefs.dateFormat === 'yyyy-mm-dd' ? { selected: 'selected' } : {}) }, texto: 'AAAA-MM-DD' })
     ]);
-  }
 
-  guardarPreferencias() {
-    const seleccion = (id) => document.getElementById(id).value;
-    PreferencesStore.setMany({
-      theme: seleccion('ajuste-tema'),
-      dateFormat: seleccion('ajuste-formato'),
-      distanceUnit: seleccion('ajuste-unidad'),
-      currency: seleccion('ajuste-moneda'),
-      defaultVehicleId: seleccion('ajuste-vehiculo') ? Number(seleccion('ajuste-vehiculo')) : null
+    const selectUnidad = crearNodo('select', { atributos: { id: 'pref-unit' } }, [
+      crearNodo('option', { atributos: { value: 'km', ...(prefs.distanceUnit === 'km' ? { selected: 'selected' } : {}) }, texto: 'Kilómetros (km)' }),
+      crearNodo('option', { atributos: { value: 'mi', ...(prefs.distanceUnit === 'mi' ? { selected: 'selected' } : {}) }, texto: 'Millas (mi)' })
+    ]);
+
+    const selectMoneda = crearNodo('select', { atributos: { id: 'pref-currency' } }, [
+      crearNodo('option', { atributos: { value: 'USD', ...(prefs.currency === 'USD' ? { selected: 'selected' } : {}) }, texto: 'USD ($)' }),
+      crearNodo('option', { atributos: { value: 'EUR', ...(prefs.currency === 'EUR' ? { selected: 'selected' } : {}) }, texto: 'EUR (€)' }),
+      crearNodo('option', { atributos: { value: 'VES', ...(prefs.currency === 'VES' ? { selected: 'selected' } : {}) }, texto: 'VES (Bs.)' })
+    ]);
+
+    const vehiculosActivos = this.vehiculos.filter((v) => v.active !== false);
+    const selectVehiculoDefecto = crearNodo('select', { atributos: { id: 'pref-default-vehicle' } }, [
+      crearNodo('option', { atributos: { value: '' }, texto: 'Ninguno (seleccionar manualmente)' }),
+      ...vehiculosActivos.map((v) =>
+        crearNodo('option', {
+          atributos: {
+            value: String(v.id),
+            ...(Number(prefs.defaultVehicleId) === Number(v.id) ? { selected: 'selected' } : {})
+          },
+          texto: `${v.alias} — ${v.brand} ${v.model}`
+        })
+      )
+    ]);
+
+    selectTema.addEventListener('change', (e) => {
+      PreferencesStore.set('theme', e.target.value);
+      this.notificar('Tema actualizado.');
+    });
+    selectFecha.addEventListener('change', (e) => {
+      PreferencesStore.set('dateFormat', e.target.value);
+      this.notificar('Formato de fecha guardado.');
+    });
+    selectUnidad.addEventListener('change', (e) => {
+      PreferencesStore.set('distanceUnit', e.target.value);
+      this.notificar('Unidad de distancia actualizada.');
+    });
+    selectMoneda.addEventListener('change', (e) => {
+      PreferencesStore.set('currency', e.target.value);
+      this.notificar('Moneda de presentación actualizada.');
+    });
+    selectVehiculoDefecto.addEventListener('change', (e) => {
+      const val = e.target.value ? Number(e.target.value) : null;
+      PreferencesStore.set('defaultVehicleId', val);
+      this.notificar('Vehículo por defecto actualizado.');
     });
 
-    this.preferencias = {
-      ...this.preferencias,
-      unidad: seleccion('ajuste-unidad'),
-      moneda: seleccion('ajuste-moneda'),
-      formatoFecha: seleccion('ajuste-formato')
-    };
-
-    this.toast.mostrar('Preferencias guardadas.', 'success');
-  }
-
-  crearRespaldo() {
-    const exportar = crearNodo('button', {
-      clases: 'btn btn--secondary',
-      atributos: { type: 'button' },
-      eventos: { click: () => this.exportar() }
-    }, ['Exportar respaldo']);
-
-    const archivo = crearNodo('input', {
-      clases: 'sr-only',
-      atributos: { type: 'file', id: 'ajuste-archivo', accept: '.json,application/json' },
-      eventos: { change: (evento) => this.seleccionarArchivo(evento) }
-    });
-
-    const importar = crearNodo('button', {
-      clases: 'btn btn--secondary',
-      atributos: { type: 'button' },
-      eventos: { click: () => archivo.click() }
-    }, ['Importar respaldo']);
-
-    return crearNodo('section', { clases: 'settings-panel' }, [
-      crearNodo('h2', { clases: 'section-title', texto: 'Respaldo' }),
-      crearNodo('p', {
-        clases: 'settings-hint',
-        texto: 'El respaldo incluye vehículos, servicios, repuestos, cargas y preferencias. La importación reemplaza los datos actuales.'
-      }),
-      crearNodo('div', { clases: 'detail-actions' }, [exportar, importar, archivo])
-    ]);
-  }
-
-  async exportar() {
-    try {
-      const respaldo = await RespaldoRepo.exportar();
-      const nombre = `respaldo-${fechaIsoDia(new Date())}.json`;
-      RespaldoRepo.descargar(respaldo, nombre);
-      this.toast.mostrar('Respaldo exportado.', 'success');
-    } catch (error) {
-      this.toast.mostrar(error.message, 'error');
-    }
-  }
-
-  async seleccionarArchivo(evento) {
-    const input = evento.target;
-    const archivo = input.files && input.files[0];
-    if (!archivo) return;
-
-    try {
-      const texto = await archivo.text();
-      let objeto;
-      try {
-        objeto = JSON.parse(texto);
-      } catch (error) {
-        this.mostrarInvalido(['El archivo no contiene JSON válido.']);
-        return;
-      }
-
-      const validacion = validarRespaldo(objeto);
-      if (!validacion.valido) {
-        this.mostrarInvalido(validacion.errores);
-        return;
-      }
-
-      this.confirmarImportacion(objeto, validacion.resumen);
-    } catch (error) {
-      this.toast.mostrar(error.message, 'error');
-    } finally {
-      input.value = '';
-    }
-  }
-
-  mostrarInvalido(errores) {
-    const lista = crearNodo('ul', { clases: 'respaldo-errores' },
-      errores.slice(0, 8).map((error) => crearNodo('li', { texto: error }))
-    );
-
-    new Modal({
-      titulo: 'Respaldo inválido',
-      contenido: [
-        crearNodo('p', { clases: 'confirm-mensaje', texto: 'No se importó nada. Corregí el archivo y volvé a intentar.' }),
-        lista
-      ],
-      acciones: [{ etiqueta: 'Entendido', variante: 'secondary', alHacerClick: (modal) => modal.cerrar() }]
-    }).abrir();
-  }
-
-  confirmarImportacion(objeto, resumen) {
-    const aplicar = crearNodo('input', {
-      atributos: { type: 'checkbox', id: 'importar-preferencias' }
-    });
-    aplicar.checked = true;
-
-    const contenido = crearNodo('div', { clases: 'form-grid' }, [
-      crearNodo('p', {
-        clases: 'confirm-mensaje',
-        texto: 'Se reemplazarán todos los datos actuales por los del archivo.'
-      }),
-      crearNodo('ul', { clases: 'respaldo-resumen' }, [
-        crearNodo('li', { texto: `${resumen.vehicles} vehículos` }),
-        crearNodo('li', { texto: `${resumen.services} servicios` }),
-        crearNodo('li', { texto: `${resumen.parts} repuestos` }),
-        crearNodo('li', { texto: `${resumen.fuelLogs} cargas de combustible` })
-      ]),
-      crearNodo('label', { clases: 'field-check', atributos: { for: 'importar-preferencias' } }, [
-        aplicar,
-        crearNodo('span', { texto: 'Aplicar también las preferencias del archivo' })
+    return crearNodo('article', { clases: 'settings-card' }, [
+      crearNodo('h2', { clases: 'settings-card-title', texto: 'Preferencias generales' }),
+      crearNodo('p', { clases: 'settings-card-desc', texto: 'Las unidades y la moneda solo afectan la presentación; los datos siguen en km.' }),
+      crearNodo('div', { clases: 'settings-fields' }, [
+        crearNodo('div', { clases: 'settings-field' }, [
+          crearNodo('label', { atributos: { for: 'pref-theme' }, texto: 'Tema' }),
+          selectTema
+        ]),
+        crearNodo('div', { clases: 'settings-field' }, [
+          crearNodo('label', { atributos: { for: 'pref-date' }, texto: 'Formato de fecha' }),
+          selectFecha
+        ]),
+        crearNodo('div', { clases: 'settings-field' }, [
+          crearNodo('label', { atributos: { for: 'pref-unit' }, texto: 'Unidad de distancia' }),
+          selectUnidad
+        ]),
+        crearNodo('div', { clases: 'settings-field' }, [
+          crearNodo('label', { atributos: { for: 'pref-currency' }, texto: 'Moneda' }),
+          selectMoneda
+        ]),
+        crearNodo('div', { clases: 'settings-field' }, [
+          crearNodo('label', { atributos: { for: 'pref-default-vehicle' }, texto: 'Vehículo por defecto' }),
+          selectVehiculoDefecto
+        ])
       ])
     ]);
+  }
 
-    let modal;
-    modal = new Modal({
-      titulo: 'Importar respaldo',
-      contenido: [contenido],
-      acciones: [
-        { etiqueta: 'Cancelar', variante: 'secondary', alHacerClick: () => modal.cerrar() },
-        {
-          etiqueta: 'Importar y reemplazar',
-          variante: 'danger',
-          alHacerClick: async () => {
-            try {
-              await RespaldoRepo.importar(objeto, aplicar.checked);
-              modal.cerrar();
-              this.toast.mostrar('Respaldo importado.', 'success');
-              await this.actualizarEstimacion();
-            } catch (error) {
-              this.toast.mostrar(error.message, 'error');
-            }
-          }
+  // construye la tarjeta de exportacion e importacion json
+  crearTarjetaRespaldo() {
+    const btnExportar = crearNodo('button', {
+      clases: 'btn btn-primary',
+      atributos: { type: 'button' },
+      texto: 'Exportar respaldo JSON'
+    });
+
+    const inputArchivo = crearNodo('input', {
+      atributos: { id: 'import-json-file', type: 'file', accept: 'application/json,.json' }
+    });
+
+    btnExportar.addEventListener('click', async () => {
+      btnExportar.disabled = true;
+      try {
+        const respaldo = await RespaldoRepo.exportar(PreferencesStore.getAll());
+        const blob = new Blob([JSON.stringify(respaldo, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `alambre-y-tirro-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        URL.revokeObjectURL(url);
+        this.notificar('Respaldo JSON descargado correctamente.');
+      } catch (error) {
+        this.notificar(error.message || 'No se pudo exportar el respaldo.', 'error');
+      } finally {
+        btnExportar.disabled = false;
+      }
+    });
+
+    inputArchivo.addEventListener('change', async (e) => {
+      const archivo = e.target.files && e.target.files[0];
+      if (!archivo) return;
+
+      try {
+        const texto = await archivo.text();
+        const json = JSON.parse(texto);
+        const validacion = RespaldoDomain.validarRespaldo(json);
+
+        if (!validacion.valido) {
+          this.notificar(validacion.error, 'error');
+          inputArchivo.value = '';
+          return;
         }
-      ]
-    }).abrir();
-  }
 
-  crearAlmacenamiento() {
-    this.zonaAlmacenamiento = crearNodo('div', { clases: 'settings-storage' });
+        const { vehiculos, servicios, repuestos, cargas, tienePreferencias } = validacion.resumen;
+        this.dialogoActivo = new ConfirmDialog({
+          titulo: 'Confirmar importación de respaldo',
+          mensaje: `Se reemplazarán todos los datos actuales por: ${vehiculos} vehículos, ${servicios} servicios, ${repuestos} repuestos y ${cargas} cargas.`,
+          detalle: tienePreferencias
+            ? 'El archivo también incluye preferencias guardadas y se aplicarán al confirmar.'
+            : 'El archivo no incluye preferencias; se conservarán tus ajustes actuales.',
+          etiquetaConfirmar: 'Importar y reemplazar',
+          variante: 'primary'
+        });
 
-    const persistir = crearNodo('button', {
-      clases: 'btn btn--secondary',
-      atributos: { type: 'button' },
-      eventos: { click: () => this.solicitarPersistencia() }
-    }, ['Solicitar persistencia']);
+        const confirmado = await this.dialogoActivo.abrir();
+        if (!confirmado) {
+          inputArchivo.value = '';
+          return;
+        }
 
-    const borrar = crearNodo('button', {
-      clases: 'btn btn--ghost btn--danger',
-      atributos: { type: 'button' },
-      eventos: { click: () => this.borrarTodo() }
-    }, ['Eliminar todos los datos']);
+        await RespaldoRepo.importar(json);
+        if (tienePreferencias) {
+          PreferencesStore.setMany(json.preferences);
+        }
+        this.notificar('Respaldo importado correctamente.');
+        await this.cargarEstadoInicial();
+      } catch (error) {
+        this.notificar('El archivo seleccionado no es un JSON válido o falló la importación.', 'error');
+      } finally {
+        inputArchivo.value = '';
+      }
+    });
 
-    const panel = crearNodo('section', { clases: 'settings-panel' }, [
-      crearNodo('h2', { clases: 'section-title', texto: 'Almacenamiento' }),
-      this.zonaAlmacenamiento,
-      crearNodo('div', { clases: 'detail-actions' }, [persistir, borrar])
+    return crearNodo('article', { clases: 'settings-card' }, [
+      crearNodo('h2', { clases: 'settings-card-title', texto: 'Respaldo de datos' }),
+      crearNodo('p', { clases: 'settings-card-desc', texto: 'Exporta todas tus entidades a JSON o restaura un archivo validado previamente.' }),
+      crearNodo('div', { clases: 'settings-actions' }, [btnExportar]),
+      crearNodo('div', { clases: 'settings-field' }, [
+        crearNodo('label', { atributos: { for: 'import-json-file' }, texto: 'Importar respaldo (.json)' }),
+        inputArchivo
+      ])
     ]);
-
-    return panel;
   }
 
-  async actualizarEstimacion() {
-    if (!this.zonaAlmacenamiento) return;
-    limpiarNodo(this.zonaAlmacenamiento);
+  // construye la tarjeta de almacenamiento y borrado total
+  crearTarjetaAlmacenamiento() {
+    const btnPersistir = crearNodo('button', {
+      clases: 'btn btn-secondary',
+      atributos: { type: 'button' },
+      texto: 'Solicitar almacenamiento persistente'
+    });
 
-    try {
-      const estimado = await RespaldoRepo.estimacion();
+    const btnBorrarTodo = crearNodo('button', {
+      clases: 'btn btn-danger',
+      atributos: { type: 'button' },
+      texto: 'Eliminar todos los datos'
+    });
 
-      if (!estimado.disponible) {
-        this.zonaAlmacenamiento.appendChild(crearNodo('p', {
-          clases: 'settings-hint',
-          texto: 'El navegador no informa el uso de almacenamiento.'
-        }));
+    btnPersistir.addEventListener('click', async () => {
+      if (!navigator.storage || !navigator.storage.persist) {
+        this.notificar('Tu navegador no soporta almacenamiento persistente.', 'error');
         return;
       }
-
-      this.zonaAlmacenamiento.appendChild(crearNodo('p', {
-        clases: 'settings-hint',
-        texto: `Uso estimado: ${this.formatearBytes(estimado.uso)} de ${this.formatearBytes(estimado.cuota)}.`
-      }));
-      this.zonaAlmacenamiento.appendChild(crearNodo('p', {
-        clases: 'settings-hint',
-        texto: estimado.persistida
-          ? 'El almacenamiento persistente está concedido.'
-          : 'El almacenamiento persistente no está concedido todavía.'
-      }));
-    } catch (error) {
-      this.zonaAlmacenamiento.appendChild(crearNodo('p', {
-        clases: 'settings-hint',
-        texto: error.message
-      }));
-    }
-  }
-
-  formatearBytes(bytes) {
-    const numero = Number(bytes || 0);
-    if (numero < 1024) return `${numero} B`;
-    if (numero < 1024 * 1024) return `${(numero / 1024).toFixed(1)} KB`;
-    return `${(numero / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
-  async solicitarPersistencia() {
-    try {
-      const concedida = await RespaldoRepo.solicitarPersistencia();
-      this.toast.mostrar(
-        concedida ? 'Persistencia concedida.' : 'El navegador no concedió la persistencia.',
-        concedida ? 'success' : 'info'
+      const concedido = await navigator.storage.persist();
+      await this.actualizarInfoAlmacenamiento();
+      this.render();
+      this.notificar(
+        concedido ? 'Almacenamiento persistente activado.' : 'El navegador no concedió persistencia automática.',
+        concedido ? 'success' : 'error'
       );
-      await this.actualizarEstimacion();
-    } catch (error) {
-      this.toast.mostrar(error.message, 'error');
-    }
+    });
+
+    btnBorrarTodo.addEventListener('click', async () => {
+      this.dialogoActivo = new ConfirmTextDialog({
+        titulo: 'Eliminar todos los datos',
+        mensaje: 'Esta acción borrará permanentemente todos los vehículos, servicios, repuestos y cargas de combustible.',
+        palabraClave: 'BORRAR',
+        etiquetaConfirmar: 'Eliminar todo'
+      });
+
+      const confirmado = await this.dialogoActivo.abrir();
+      if (!confirmado) return;
+
+      btnBorrarTodo.disabled = true;
+      try {
+        await RespaldoRepo.borrarTodo();
+        PreferencesStore.reset();
+        this.notificar('Todos los datos fueron eliminados.');
+        await this.cargarEstadoInicial();
+      } catch (error) {
+        this.notificar(error.message || 'No se pudieron eliminar los datos.', 'error');
+      } finally {
+        btnBorrarTodo.disabled = false;
+      }
+    });
+
+    return crearNodo('article', { clases: 'settings-card settings-card--danger' }, [
+      crearNodo('h2', { clases: 'settings-card-title', texto: 'Almacenamiento y reinicio' }),
+      crearNodo('div', { clases: 'settings-storage-box' }, [
+        crearNodo('span', { texto: `Espacio utilizado: ${this.infoAlmacenamiento.usado}` }),
+        crearNodo('span', { texto: `Cuota estimada: ${this.infoAlmacenamiento.cuota}` }),
+        crearNodo('span', { texto: `Persistencia del navegador: ${this.infoAlmacenamiento.persistente}` })
+      ]),
+      crearNodo('div', { clases: 'settings-actions' }, [btnPersistir, btnBorrarTodo])
+    ]);
   }
 
-  async borrarTodo() {
-    const confirmado = await new ConfirmTextDialog({
-      titulo: 'Eliminar todos los datos',
-      mensaje: 'Se borrarán vehículos, servicios, repuestos y cargas. Esta acción no se puede deshacer. Exportá un respaldo antes de continuar.',
-      palabra: 'ELIMINAR',
-      etiquetaConfirmar: 'Eliminar todo'
-    }).abrir();
+  render() {
+    const zonaContenido = this.elemento.querySelector('.view-content');
+    limpiarNodo(zonaContenido);
 
-    if (!confirmado) return;
+    const grid = crearNodo('div', { clases: 'settings-grid' }, [
+      this.crearTarjetaPreferencias(),
+      this.crearTarjetaRespaldo(),
+      this.crearTarjetaAlmacenamiento()
+    ]);
 
-    try {
-      await RespaldoRepo.borrarTodo();
-      this.toast.mostrar('Todos los datos fueron eliminados.', 'success');
-      await this.actualizarEstimacion();
-    } catch (error) {
-      this.toast.mostrar(error.message, 'error');
-    }
-  }
-
-  destruirEstado() {
-    if (this.estado) this.estado.destroy();
-    this.estado = null;
+    zonaContenido.appendChild(grid);
   }
 
   destroy() {
-    this.destruirEstado();
-    if (this.toast) this.toast.destroy();
+    if (this.dialogoActivo && this.dialogoActivo.destroy) this.dialogoActivo.destroy();
     if (this.elemento) this.elemento.remove();
+    this.dialogoActivo = null;
     this.elemento = null;
-    this.zonaAlmacenamiento = null;
-    this.vehiculos = [];
   }
 }

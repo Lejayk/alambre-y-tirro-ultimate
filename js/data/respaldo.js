@@ -1,6 +1,7 @@
-// Acceso al respaldo: exportar, importar en transaccion, borrar y estimar cuota.
+// operaciones de respaldo y limpieza total sobre indexeddb
 const RespaldoRepo = {
-  async exportar() {
+  // genera el objeto json completo con datos y preferencias
+  async exportar(preferenciasActuales = {}) {
     const [vehicles, services, parts, fuelLogs] = await Promise.all([
       AppDatabase.getAll('vehicles'),
       AppDatabase.getAll('services'),
@@ -8,78 +9,61 @@ const RespaldoRepo = {
       AppDatabase.getAll('fuelLogs')
     ]);
 
-    return crearRespaldo(PreferencesStore.getAll(), { vehicles, services, parts, fuelLogs });
+    return {
+      schemaVersion: RESPALDO_SCHEMA_VERSION,
+      app: RESPALDO_APP_ID,
+      exportedAt: new Date().toISOString().slice(0, 19),
+      preferences: preferenciasActuales,
+      data: { vehicles, services, parts, fuelLogs }
+    };
   },
 
-  descargar(respaldo, nombre = 'respaldo.json') {
-    const contenido = JSON.stringify(respaldo, null, 2);
-    const blob = new Blob([contenido], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = nombre;
-    document.body.appendChild(enlace);
-    enlace.click();
-    enlace.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  },
-
-  // Reemplaza todas las entidades en una sola transaccion.
-  async importar(respaldo, aplicarPreferencias) {
+  // reemplaza todas las colecciones en una unica transaccion atomica
+  async importar(respaldo) {
     const database = await AppDatabase.open();
+    const { vehicles, services, parts, fuelLogs } = respaldo.data;
+
+    const ordenarPorId = (lista) => [...lista].sort((a, b) => Number(a.id) - Number(b.id));
 
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(LISTAS_RESPALDO, 'readwrite');
+      const tx = database.transaction(['vehicles', 'services', 'parts', 'fuelLogs'], 'readwrite');
 
-      LISTAS_RESPALDO.forEach((clave) => {
-        const store = tx.objectStore(clave);
-        store.clear();
-        (respaldo.data[clave] || []).forEach((item) => store.put(item));
-      });
-
-      tx.oncomplete = () => {
-        if (aplicarPreferencias && respaldo.preferences) {
-          PreferencesStore.setMany(respaldo.preferences);
-        }
-        resolve(true);
-      };
+      tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(new Error(AppDatabase.formatDbError(tx.error)));
       tx.onabort = () => reject(new Error(AppDatabase.formatDbError(tx.error)));
+
+      const vStore = tx.objectStore('vehicles');
+      const sStore = tx.objectStore('services');
+      const pStore = tx.objectStore('parts');
+      const fStore = tx.objectStore('fuelLogs');
+
+      vStore.clear();
+      sStore.clear();
+      pStore.clear();
+      fStore.clear();
+
+      ordenarPorId(vehicles).forEach((item) => vStore.put({ ...item, id: Number(item.id) }));
+      ordenarPorId(parts).forEach((item) => pStore.put({ ...item, id: Number(item.id) }));
+      ordenarPorId(services).forEach((item) => sStore.put({ ...item, id: Number(item.id) }));
+      ordenarPorId(fuelLogs).forEach((item) => fStore.put({ ...item, id: Number(item.id) }));
     });
   },
 
+  // vacia todos los stores de indexeddb en una sola transaccion
   async borrarTodo() {
     const database = await AppDatabase.open();
 
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(LISTAS_RESPALDO, 'readwrite');
-      LISTAS_RESPALDO.forEach((clave) => tx.objectStore(clave).clear());
+      const tx = database.transaction(['vehicles', 'services', 'parts', 'fuelLogs'], 'readwrite');
+
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(new Error(AppDatabase.formatDbError(tx.error)));
       tx.onabort = () => reject(new Error(AppDatabase.formatDbError(tx.error)));
+
+      tx.objectStore('vehicles').clear();
+      tx.objectStore('services').clear();
+      tx.objectStore('parts').clear();
+      tx.objectStore('fuelLogs').clear();
     });
-  },
-
-  async estimacion() {
-    if (!navigator.storage || !navigator.storage.estimate) {
-      return { disponible: false, uso: 0, cuota: 0, persistida: false };
-    }
-
-    const estimado = await navigator.storage.estimate();
-    const persistida = navigator.storage.persisted
-      ? await navigator.storage.persisted()
-      : false;
-
-    return {
-      disponible: true,
-      uso: Number(estimado.usage || 0),
-      cuota: Number(estimado.quota || 0),
-      persistida
-    };
-  },
-
-  async solicitarPersistencia() {
-    if (!navigator.storage || !navigator.storage.persist) return false;
-    return navigator.storage.persist();
   }
 };

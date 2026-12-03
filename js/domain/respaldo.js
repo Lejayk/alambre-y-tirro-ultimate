@@ -1,112 +1,74 @@
-// Reglas puras del respaldo JSON: estructura, version e integridad referencial.
-const ESQUEMA_RESPALDO = 1;
-const APP_RESPALDO = 'vehicle-maintenance';
-const LISTAS_RESPALDO = ['vehicles', 'services', 'parts', 'fuelLogs'];
+const RESPALDO_SCHEMA_VERSION = 1;
+const RESPALDO_APP_ID = 'vehicle-maintenance';
 
-function crearRespaldo(preferences, data) {
-  return {
-    schemaVersion: ESQUEMA_RESPALDO,
-    app: APP_RESPALDO,
-    exportedAt: aIsoLocal(),
-    preferences: preferences || {},
-    data: {
-      vehicles: data.vehicles || [],
-      services: data.services || [],
-      parts: data.parts || [],
-      fuelLogs: data.fuelLogs || []
+const RespaldoDomain = {
+  // valida estructura, version e integridad referencial antes de importar
+  validarRespaldo(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return { valido: false, error: 'El archivo no contiene un objeto JSON valido.' };
     }
-  };
-}
-
-function validarRespaldo(objeto) {
-  const errores = [];
-
-  if (!objeto || typeof objeto !== 'object' || Array.isArray(objeto)) {
-    return { valido: false, errores: ['El archivo no contiene un objeto JSON válido.'], resumen: null };
-  }
-
-  if (Number(objeto.schemaVersion) !== ESQUEMA_RESPALDO) {
-    errores.push(`Versión de esquema no soportada: ${objeto.schemaVersion}.`);
-  }
-  if (objeto.app !== APP_RESPALDO) {
-    errores.push('El archivo no fue exportado por esta aplicación.');
-  }
-
-  const data = objeto.data;
-  if (!data || typeof data !== 'object') {
-    errores.push('Falta la sección "data".');
-  }
-
-  if (data) {
-    LISTAS_RESPALDO.forEach((clave) => {
-      if (!Array.isArray(data[clave])) errores.push(`Falta la lista "${clave}".`);
-    });
-  }
-
-  if (errores.length) return { valido: false, errores, resumen: null };
-
-  const ids = {};
-
-  LISTAS_RESPALDO.forEach((clave) => {
-    const vistos = new Set();
-    data[clave].forEach((item, indice) => {
-      const id = Number(item && item.id);
-      if (!Number.isInteger(id) || id <= 0) {
-        errores.push(`${clave}[${indice}]: id inválido.`);
-        return;
-      }
-      if (vistos.has(id)) {
-        errores.push(`${clave}[${indice}]: id duplicado (${id}).`);
-        return;
-      }
-      vistos.add(id);
-    });
-    ids[clave] = vistos;
-  });
-
-  const referenciasSimples = [
-    ['services', 'vehicleId', 'vehicles'],
-    ['fuelLogs', 'vehicleId', 'vehicles'],
-    ['parts', 'vehicleId', 'vehicles']
-  ];
-
-  referenciasSimples.forEach(([lista, campo, destino]) => {
-    data[lista].forEach((item, indice) => {
-      const valor = item[campo];
-      if (valor === null || valor === undefined) return;
-      if (!ids[destino].has(Number(valor))) {
-        errores.push(`${lista}[${indice}]: ${campo} inexistente (${valor}).`);
-      }
-    });
-  });
-
-  const repuestosUsados = new Set();
-  data.services.forEach((servicio, indice) => {
-    (servicio.partIds || []).forEach((partId) => {
-      const numero = Number(partId);
-      if (!ids.parts.has(numero)) {
-        errores.push(`services[${indice}]: partId inexistente (${partId}).`);
-        return;
-      }
-      if (repuestosUsados.has(numero)) {
-        errores.push(`services[${indice}]: el repuesto ${partId} está asociado a más de un servicio.`);
-        return;
-      }
-      repuestosUsados.add(numero);
-    });
-  });
-
-  if (errores.length) return { valido: false, errores, resumen: null };
-
-  return {
-    valido: true,
-    errores: [],
-    resumen: {
-      vehicles: data.vehicles.length,
-      services: data.services.length,
-      parts: data.parts.length,
-      fuelLogs: data.fuelLogs.length,
-      preferences: Object.keys(objeto.preferences || {}).length
+    if (raw.app !== RESPALDO_APP_ID) {
+      return { valido: false, error: 'El archivo no pertenece a esta aplicacion.' };
     }
-  };
-}
+    if (raw.schemaVersion !== RESPALDO_SCHEMA_VERSION) {
+      return { valido: false, error: `Version de esquema no soportada (${raw.schemaVersion}).` };
+    }
+    if (!raw.data || typeof raw.data !== 'object') {
+      return { valido: false, error: 'Falta el bloque de datos en el respaldo.' };
+    }
+
+    const { vehicles, services, parts, fuelLogs } = raw.data;
+    if (!Array.isArray(vehicles) || !Array.isArray(services) || !Array.isArray(parts) || !Array.isArray(fuelLogs)) {
+      return { valido: false, error: 'Las colecciones del respaldo tienen formato invalido.' };
+    }
+
+    const idsVehiculos = new Set();
+    for (const v of vehicles) {
+      if (!v || !Number.isInteger(Number(v.id)) || Number(v.id) <= 0 || !v.alias) {
+        return { valido: false, error: 'Un vehiculo del respaldo tiene datos incompletos o ID invalido.' };
+      }
+      idsVehiculos.add(Number(v.id));
+    }
+
+    const idsRepuestos = new Set();
+    for (const p of parts) {
+      if (!p || !Number.isInteger(Number(p.id)) || Number(p.id) <= 0 || !p.name) {
+        return { valido: false, error: 'Un repuesto del respaldo tiene datos incompletos o ID invalido.' };
+      }
+      if (p.vehicleId !== null && p.vehicleId !== undefined && !idsVehiculos.has(Number(p.vehicleId))) {
+        return { valido: false, error: `El repuesto "${p.name}" apunta a un vehiculo inexistente.` };
+      }
+      idsRepuestos.add(Number(p.id));
+    }
+
+    for (const s of services) {
+      if (!s || !Number.isInteger(Number(s.id)) || Number(s.id) <= 0 || !idsVehiculos.has(Number(s.vehicleId))) {
+        return { valido: false, error: 'Un servicio del respaldo apunta a un vehiculo inexistente.' };
+      }
+      if (Array.isArray(s.partIds)) {
+        for (const partId of s.partIds) {
+          if (!idsRepuestos.has(Number(partId))) {
+            return { valido: false, error: `El servicio #${s.id} referencia un repuesto inexistente (#${partId}).` };
+          }
+        }
+      }
+    }
+
+    for (const f of fuelLogs) {
+      if (!f || !Number.isInteger(Number(f.id)) || Number(f.id) <= 0 || !idsVehiculos.has(Number(f.vehicleId))) {
+        return { valido: false, error: 'Una carga de combustible apunta a un vehiculo inexistente.' };
+      }
+    }
+
+    return {
+      valido: true,
+      resumen: {
+        vehiculos: vehicles.length,
+        servicios: services.length,
+        repuestos: parts.length,
+        cargas: fuelLogs.length,
+        tienePreferencias: Boolean(raw.preferences && typeof raw.preferences === 'object')
+      }
+    };
+  }
+};

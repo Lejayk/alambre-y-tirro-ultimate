@@ -1,10 +1,11 @@
-// Confirmacion destructiva que exige escribir una palabra exacta.
+// dialogo modal que exige escribir una palabra clave para confirmar acciones criticas
 class ConfirmTextDialog {
   constructor(opciones = {}) {
-    this.titulo = opciones.titulo || 'Confirmar eliminación';
+    this.titulo = opciones.titulo || 'Confirmar acción';
     this.mensaje = opciones.mensaje || '';
-    this.palabra = opciones.palabra || 'ELIMINAR';
-    this.etiquetaConfirmar = opciones.etiquetaConfirmar || 'Eliminar';
+    this.palabraClave = opciones.palabraClave || 'BORRAR';
+    this.etiquetaConfirmar = opciones.etiquetaConfirmar || 'Eliminar definitivamente';
+    this.etiquetaCancelar = opciones.etiquetaCancelar || 'Cancelar';
     this.modal = null;
     this.resolver = null;
     this.respondido = false;
@@ -14,45 +15,55 @@ class ConfirmTextDialog {
     return new Promise((resolver) => {
       this.resolver = resolver;
 
-      const entrada = crearNodo('input', {
-        clases: 'field-input',
-        atributos: { type: 'text', id: 'confirmar-texto', autocomplete: 'off' }
+      const inputId = 'confirm-text-input-' + Date.now();
+      const input = crearNodo('input', {
+        clases: 'confirm-text-input',
+        atributos: {
+          id: inputId,
+          type: 'text',
+          autocomplete: 'off',
+          placeholder: this.palabraClave
+        }
       });
 
-      const contenido = crearNodo('div', { clases: 'form-grid' }, [
-        crearNodo('p', { clases: 'confirm-mensaje', texto: this.mensaje }),
-        crearNodo('div', { clases: 'field' }, [
+      const contenido = [];
+      if (this.mensaje) {
+        contenido.push(crearNodo('p', { clases: 'confirm-mensaje', texto: this.mensaje }));
+      }
+      contenido.push(
+        crearNodo('div', { clases: 'confirm-text-field' }, [
           crearNodo('label', {
-            clases: 'field-label',
-            atributos: { for: 'confirmar-texto' },
-            texto: `Escribí ${this.palabra} para confirmar`
+            atributos: { for: inputId },
+            texto: `Escribe "${this.palabraClave}" para confirmar:`
           }),
-          entrada
+          input
         ])
-      ]);
+      );
 
       this.modal = new Modal({
         titulo: this.titulo,
-        contenido: [contenido],
+        contenido,
+        clase: 'modal--confirm',
         alCerrar: () => this.finalizar(false),
         acciones: [
-          { etiqueta: 'Cancelar', variante: 'secondary', alHacerClick: () => this.finalizar(false) },
+          {
+            etiqueta: this.etiquetaCancelar,
+            variante: 'secondary',
+            alHacerClick: () => this.finalizar(false)
+          },
           {
             etiqueta: this.etiquetaConfirmar,
             variante: 'danger',
-            alHacerClick: () => this.finalizar(true)
+            alHacerClick: () => {
+              if (input.value.trim().toUpperCase() === this.palabraClave.toUpperCase()) {
+                this.finalizar(true);
+              } else {
+                input.focus();
+              }
+            }
           }
         ]
       }).abrir();
-
-      const boton = this.modal.dialogo.querySelector('.modal-actions .btn--primary, .modal-actions .btn--danger');
-      if (boton) boton.disabled = true;
-
-      entrada.addEventListener('input', () => {
-        if (boton) boton.disabled = entrada.value.trim() !== this.palabra;
-      });
-
-      entrada.focus();
     });
   }
 

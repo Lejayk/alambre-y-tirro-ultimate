@@ -1,321 +1,400 @@
-// Vista #history: servicios y combustible en una linea de tiempo unificada.
+// Vista #history: linea de tiempo unificada
+// vista #history con linea de tiempo unificada de servicios y cargas
 class HistorialView {
   constructor(contenedor, preferencias = {}) {
     this.contenedor = contenedor;
     this.preferencias = preferencias;
-    this.servicios = [];
-    this.cargas = [];
-    this.vehiculos = [];
-    this.repuestos = [];
-    this.filtros = { vehicleId: '', tipo: '', desde: '', hasta: '', texto: '' };
-    this.vehiculosPorId = new Map();
     this.elemento = null;
-    this.zonaLista = null;
-    this.estado = null;
+    this.estadoActual = null;
+    this.vehiculos = [];
+    this.registros = [];
+    this.pagina = 1;
+    this.porPagina = 50;
+    this.filtros = {
+      vehiculoId: 'all',
+      tipo: 'all',
+      desde: '',
+      hasta: '',
+      texto: ''
+    };
   }
 
   async mount() {
     limpiarNodo(this.contenedor);
-    this.render();
-    await this.cargar();
-    return this;
-  }
 
-  render() {
     this.elemento = crearNodo('section', { clases: 'view' }, [
       crearNodo('header', { clases: 'view-header' }, [
         crearNodo('div', {}, [
           crearNodo('h1', { clases: 'view-title', texto: 'Historial' }),
-          crearNodo('p', { clases: 'view-subtitle', texto: 'Servicios y cargas de combustible en una sola línea de tiempo.' })
+          crearNodo('p', { clases: 'view-subtitle', texto: 'Servicios y combustible en una línea de tiempo.' })
         ])
       ]),
-      crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
-        this.crearCampoTexto(),
-        this.crearSelectVehiculo(),
-        this.crearSelectTipo(),
-        this.crearCampoFecha('filtro-historial-desde', 'Desde', (valor) => {
-          this.filtros.desde = valor;
-          this.renderizarLista();
-        }),
-        this.crearCampoFecha('filtro-historial-hasta', 'Hasta', (valor) => {
-          this.filtros.hasta = valor;
-          this.renderizarLista();
-        })
-      ]),
-      this.zonaLista = crearNodo('div', { clases: 'view-content' })
+      crearNodo('div', { clases: 'view-content' })
     ]);
 
     this.contenedor.appendChild(this.elemento);
+    await this.cargarDatos();
+    return this;
   }
 
-  crearCampoTexto() {
-    return crearNodo('div', { clases: 'filter-field filter-field--grow' }, [
-      crearNodo('label', { clases: 'field-label sr-only', atributos: { for: 'filtro-historial-texto' }, texto: 'Buscar' }),
-      crearNodo('input', {
-        clases: 'field-input',
-        atributos: {
-          id: 'filtro-historial-texto',
-          type: 'search',
-          placeholder: 'Descripción, taller, estación o notas'
-        },
-        eventos: {
-          input: (evento) => {
-            this.filtros.texto = evento.target.value.trim().toLowerCase();
-            this.renderizarLista();
-          }
-        }
-      })
-    ]);
-  }
-
-  crearSelectVehiculo() {
-    const select = crearNodo('select', {
-      clases: 'field-input',
-      atributos: { id: 'filtro-historial-vehiculo' },
-      eventos: {
-        change: (evento) => {
-          this.filtros.vehicleId = evento.target.value;
-          this.renderizarLista();
-        }
-      }
-    }, [crearNodo('option', { atributos: { value: '' }, texto: 'Todos los vehículos' })]);
-
-    return crearNodo('div', { clases: 'filter-field' }, [
-      crearNodo('label', { clases: 'field-label sr-only', atributos: { for: 'filtro-historial-vehiculo' }, texto: 'Vehículo' }),
-      select
-    ]);
-  }
-
-  crearSelectTipo() {
-    const select = crearNodo('select', {
-      clases: 'field-input',
-      atributos: { id: 'filtro-historial-tipo' },
-      eventos: {
-        change: (evento) => {
-          this.filtros.tipo = evento.target.value;
-          this.renderizarLista();
-        }
-      }
-    }, [
-      crearNodo('option', { atributos: { value: '' }, texto: 'Todos los registros' }),
-      crearNodo('option', { atributos: { value: 'service' }, texto: 'Servicios' }),
-      crearNodo('option', { atributos: { value: 'fuel' }, texto: 'Combustible' })
-    ]);
-
-    return crearNodo('div', { clases: 'filter-field' }, [
-      crearNodo('label', { clases: 'field-label sr-only', atributos: { for: 'filtro-historial-tipo' }, texto: 'Tipo' }),
-      select
-    ]);
-  }
-
-  crearCampoFecha(id, etiqueta, alCambiar) {
-    return crearNodo('div', { clases: 'filter-field filter-field--date' }, [
-      crearNodo('label', { clases: 'field-label', atributos: { for: id }, texto: etiqueta }),
-      crearNodo('input', {
-        clases: 'field-input',
-        atributos: { id, type: 'date' },
-        eventos: { change: (evento) => alCambiar(evento.target.value) }
-      })
-    ]);
-  }
-
-  async cargar() {
-    this.destruirEstado();
-    limpiarNodo(this.zonaLista);
-    this.estado = new LoadingState({ mensaje: 'Cargando historial…' }).mount(this.zonaLista);
+  // carga vehiculos, servicios, repuestos y cargas en paralelo
+  async cargarDatos() {
+    const zonaContenido = this.elemento.querySelector('.view-content');
+    limpiarNodo(zonaContenido);
+    this.estadoActual = new LoadingState({ mensaje: 'Cargando historial...' }).mount(zonaContenido);
 
     try {
-      const [servicios, cargas, vehiculos, repuestos] = await Promise.all([
+      const [vehiculos, servicios, cargas, repuestos] = await Promise.all([
+        VehiculosRepo.listar(),
         ServiciosRepo.listar(),
         CombustibleRepo.listar(),
-        VehiculosRepo.listar(),
-        RepuestosRepo.listar()
+        AppDatabase.getAll('parts')
       ]);
 
-      this.servicios = servicios;
-      this.cargas = cargas;
       this.vehiculos = vehiculos;
-      this.repuestos = repuestos;
-      this.vehiculosPorId = new Map(vehiculos.map((vehiculo) => [vehiculo.id, vehiculo]));
-
-      this.cargarFiltroVehiculos();
-      this.estado.destroy();
-      this.estado = null;
-      this.renderizarLista();
+      this.registros = this.unificarRegistros(vehiculos, servicios, cargas, repuestos);
+      this.render();
     } catch (error) {
-      this.estado.destroy();
-      this.estado = new ErrorState({
-        titulo: 'No se pudo cargar el historial',
-        mensaje: error.message,
-        accion: { etiqueta: 'Reintentar', alHacerClick: () => this.cargar() }
-      }).mount(this.zonaLista);
+      limpiarNodo(zonaContenido);
+      this.estadoActual = new ErrorState({
+        titulo: 'Error al cargar el historial',
+        mensaje: error.message || 'No se pudieron obtener los registros.',
+        alReintentar: () => this.cargarDatos()
+      }).mount(zonaContenido);
     }
   }
 
-  cargarFiltroVehiculos() {
-    const select = this.elemento.querySelector('#filtro-historial-vehiculo');
-    if (!select) return;
-    while (select.options.length > 1) select.remove(1);
-    this.vehiculos.forEach((vehiculo) => {
-      select.appendChild(crearNodo('option', {
-        atributos: { value: String(vehiculo.id) },
-        texto: vehiculo.alias
-      }));
+  // combina servicios y cargas en una sola lista ordenada
+  unificarRegistros(vehiculos, servicios, cargas, repuestos) {
+    const mapaVehiculos = new Map(vehiculos.map((v) => [Number(v.id), v]));
+    const mapaRepuestos = new Map(repuestos.map((r) => [Number(r.id), r]));
+
+    const itemsServicios = servicios.map((s) => {
+      const vehiculo = mapaVehiculos.get(Number(s.vehicleId));
+      const listaRepuestos = (s.partIds || [])
+        .map((id) => mapaRepuestos.get(Number(id)))
+        .filter(Boolean);
+      const pendiente = s.status === 'pending';
+      const costoReal = calcularCostoServicio(s, mapaRepuestos);
+
+      return {
+        kind: 'service',
+        id: s.id,
+        vehicleId: Number(s.vehicleId),
+        vehiculoNombre: vehiculo ? `${vehiculo.alias} (${vehiculo.brand} ${vehiculo.model})` : 'Vehículo eliminado',
+        date: s.date || '',
+        createdAt: s.createdAt || '',
+        odometer: s.odometer,
+        pending: pendiente,
+        costoVisual: pendiente ? 0 : costoReal,
+        costoOriginal: costoReal,
+        titulo: s.description || (s.type === 'repair' ? 'Reparación general' : 'Mantenimiento general'),
+        subtipo: s.type === 'repair' ? 'Reparación' : 'Mantenimiento',
+        categoria: s.category || 'General',
+        lugar: s.shop || '',
+        notas: s.notes || '',
+        repuestos: listaRepuestos
+      };
+    });
+
+    const itemsCargas = cargas.map((c) => {
+      const vehiculo = mapaVehiculos.get(Number(c.vehicleId));
+      return {
+        kind: 'fuel',
+        id: c.id,
+        vehicleId: Number(c.vehicleId),
+        vehiculoNombre: vehiculo ? `${vehiculo.alias} (${vehiculo.brand} ${vehiculo.model})` : 'Vehículo eliminado',
+        date: c.date || '',
+        createdAt: c.createdAt || '',
+        odometer: c.odometer,
+        pending: false,
+        costoVisual: Number(c.totalCost || 0),
+        costoOriginal: Number(c.totalCost || 0),
+        titulo: `Carga de ${formatearNumero(c.liters, 2)} L${c.fullTank ? ' (Tanque lleno)' : ' (Parcial)'}`,
+        subtipo: 'Combustible',
+        categoria: 'Combustible',
+        lugar: c.station || '',
+        notas: c.notes || '',
+        repuestos: []
+      };
+    });
+
+    return [...itemsServicios, ...itemsCargas].sort((a, b) => {
+      const porFecha = String(b.date).localeCompare(String(a.date));
+      return porFecha !== 0 ? porFecha : String(b.createdAt).localeCompare(String(a.createdAt));
     });
   }
 
-  todosLosRegistros() {
-    return [
-      ...this.servicios.map((servicio) => ({
-        tipo: 'service',
-        fecha: servicio.date,
-        creado: servicio.createdAt,
-        vehicleId: servicio.vehicleId,
-        servicio,
-        texto: `${servicio.description} ${servicio.shop} ${servicio.notes}`
-      })),
-      ...this.cargas.map((carga) => ({
-        tipo: 'fuel',
-        fecha: carga.date,
-        creado: carga.createdAt,
-        vehicleId: carga.vehicleId,
-        carga,
-        texto: `${carga.station} ${carga.notes}`
-      }))
-    ].sort((a, b) => {
-      const porFecha = String(b.fecha).localeCompare(String(a.fecha));
-      return porFecha !== 0 ? porFecha : String(b.creado || '').localeCompare(String(a.creado || ''));
-    });
-  }
+  // filtra por vehiculo, tipo, rango inclusivo y texto
+  obtenerFiltrados() {
+    const termino = this.filtros.texto.trim().toLowerCase();
 
-  filtrar(registros) {
-    const filtros = this.filtros;
-    return registros.filter((registro) => {
-      if (filtros.tipo && registro.tipo !== filtros.tipo) return false;
-      if (filtros.vehicleId && Number(registro.vehicleId) !== Number(filtros.vehicleId)) return false;
-
-      const dia = String(registro.fecha || '').slice(0, 10);
-      if (filtros.desde && dia < filtros.desde) return false;
-      if (filtros.hasta && dia > filtros.hasta) return false;
-
-      if (filtros.texto) {
-        const vehiculo = this.vehiculosPorId.get(registro.vehicleId);
-        const texto = `${registro.texto} ${vehiculo ? vehiculo.alias : ''}`.toLowerCase();
-        if (!texto.includes(filtros.texto)) return false;
+    return this.registros.filter((item) => {
+      if (this.filtros.vehiculoId !== 'all' && item.vehicleId !== Number(this.filtros.vehiculoId)) {
+        return false;
       }
+      if (this.filtros.tipo !== 'all' && item.kind !== this.filtros.tipo) {
+        return false;
+      }
+      const soloFecha = String(item.date).slice(0, 10);
+      if (this.filtros.desde && soloFecha < this.filtros.desde) return false;
+      if (this.filtros.hasta && soloFecha > this.filtros.hasta) return false;
 
+      if (termino) {
+        const bolsa = `${item.titulo} ${item.lugar} ${item.notas} ${item.categoria}`.toLowerCase();
+        if (!bolsa.includes(termino)) return false;
+      }
       return true;
     });
   }
 
-  renderizarLista() {
-    this.destruirEstado();
-    limpiarNodo(this.zonaLista);
-
-    const registros = this.filtrar(this.todosLosRegistros());
-
-    if (!registros.length) {
-      this.estado = new EmptyState({
-        titulo: this.servicios.length || this.cargas.length ? 'Sin resultados' : 'Todavía no hay registros',
-        mensaje: this.servicios.length || this.cargas.length
-          ? 'Ningún registro coincide con los filtros aplicados.'
-          : 'Registrá un servicio o una carga para ver el historial.'
-      }).mount(this.zonaLista);
-      return;
-    }
-
-    const repuestosPorId = new Map(this.repuestos.map((repuesto) => [Number(repuesto.id), repuesto]));
+  // construye las tarjetas de totales del periodo
+  crearTotales(filtrados) {
     const moneda = this.preferencias.moneda || 'USD';
-    const unidad = this.preferencias.unidad || 'km';
-
     let totalServicios = 0;
     let totalCombustible = 0;
 
-    const lista = crearNodo('ul', { clases: 'record-list' });
-
-    registros.forEach((registro) => {
-      const vehiculo = this.vehiculosPorId.get(registro.vehicleId);
-      const esServicio = registro.tipo === 'service';
-      const servicio = registro.servicio;
-      const carga = registro.carga;
-      const pendiente = esServicio && servicio.status === 'pending';
-
-      let monto = Number(carga ? carga.totalCost : 0);
-      if (esServicio && !pendiente) {
-        monto = calcularCostoServicio(servicio, repuestosPorId);
-        totalServicios += monto;
-      }
-      if (!esServicio) totalCombustible += monto;
-
-      const titulo = esServicio
-        ? (servicio.description || servicio.category)
-        : `${formatearNumero(carga.liters, 2)} L · ${carga.station || 'Combustible'}`;
-
-      const fila = crearNodo('li', { clases: 'record-item' }, [
-        crearNodo('div', { clases: 'record-main' }, [
-          crearNodo('div', { clases: 'record-badges' }, [
-            crearNodo('span', {
-              clases: ['badge', esServicio ? 'badge--muted' : 'badge--warning'],
-              texto: esServicio ? 'Servicio' : 'Combustible'
-            }),
-            pendiente ? crearNodo('span', { clases: 'badge badge--warning', texto: 'Pendiente' }) : null
-          ]),
-          crearNodo('strong', { clases: 'record-title', texto: titulo }),
-          crearNodo('span', {
-            clases: 'record-meta',
-            texto: [
-              formatearFecha(registro.fecha, this.preferencias.formatoFecha),
-              vehiculo ? vehiculo.alias : 'Vehículo eliminado',
-              formatearDistancia(esServicio ? servicio.odometer : carga.odometer, unidad),
-              esServicio ? (servicio.shop || 'Sin taller') : (carga.station || 'Sin estación')
-            ].join(' · ')
-          })
-        ]),
-        crearNodo('div', { clases: 'record-side' }, [
-          crearNodo('span', {
-            clases: ['record-amount', pendiente ? 'record-amount--pending' : ''],
-            texto: pendiente ? 'Pendiente' : formatearMoneda(monto, moneda)
-          }),
-          esServicio
-            ? crearNodo('a', {
-              clases: 'btn btn--ghost btn--sm',
-              atributos: { href: `#service/${servicio.id}` },
-              texto: 'Ver'
-            })
-            : null
-        ])
-      ]);
-
-      lista.appendChild(fila);
+    filtrados.forEach((item) => {
+      if (item.kind === 'service') totalServicios += item.costoVisual;
+      if (item.kind === 'fuel') totalCombustible += item.costoVisual;
     });
 
-    this.zonaLista.appendChild(crearNodo('div', { clases: 'summary-grid' }, [
-      this.crearResumen('Total general', formatearMoneda(totalServicios + totalCombustible, moneda)),
-      this.crearResumen('Servicios', formatearMoneda(totalServicios, moneda)),
-      this.crearResumen('Combustible', formatearMoneda(totalCombustible, moneda))
-    ]));
-    this.zonaLista.appendChild(lista);
-  }
+    const totalGeneral = Math.round((totalServicios + totalCombustible) * 100) / 100;
 
-  crearResumen(etiqueta, valor) {
-    return crearNodo('div', { clases: 'summary-card' }, [
-      crearNodo('span', { clases: 'summary-label', texto: etiqueta }),
-      crearNodo('strong', { clases: 'summary-value', texto: valor })
+    return crearNodo('section', { clases: 'history-summary', atributos: { 'aria-label': 'Totales del período' } }, [
+      this.crearTarjetaKpi('Total general', formatearMoneda(totalGeneral, moneda)),
+      this.crearTarjetaKpi('Servicios completados', formatearMoneda(totalServicios, moneda)),
+      this.crearTarjetaKpi('Combustible', formatearMoneda(totalCombustible, moneda))
     ]);
   }
 
-  destruirEstado() {
-    if (this.estado) this.estado.destroy();
-    this.estado = null;
+  crearTarjetaKpi(etiqueta, valor) {
+    return crearNodo('article', { clases: 'history-kpi' }, [
+      crearNodo('span', { clases: 'history-kpi-label', texto: etiqueta }),
+      crearNodo('strong', { clases: 'history-kpi-value', texto: valor })
+    ]);
+  }
+
+  // construye la barra de filtros con etiquetas accesibles
+  crearBarraFiltros() {
+    const selectVehiculo = crearNodo('select', { atributos: { id: 'hist-vehiculo' } }, [
+      crearNodo('option', { atributos: { value: 'all' }, texto: 'Todos los vehículos' }),
+      ...this.vehiculos.map((v) =>
+        crearNodo('option', {
+          atributos: { value: String(v.id), ...(this.filtros.vehiculoId === String(v.id) ? { selected: 'selected' } : {}) },
+          texto: `${v.alias} — ${v.brand} ${v.model}${v.active === false ? ' (Archivado)' : ''}`
+        })
+      )
+    ]);
+
+    const selectTipo = crearNodo('select', { atributos: { id: 'hist-tipo' } }, [
+      crearNodo('option', { atributos: { value: 'all', ...(this.filtros.tipo === 'all' ? { selected: 'selected' } : {}) }, texto: 'Todos los tipos' }),
+      crearNodo('option', { atributos: { value: 'service', ...(this.filtros.tipo === 'service' ? { selected: 'selected' } : {}) }, texto: 'Servicios' }),
+      crearNodo('option', { atributos: { value: 'fuel', ...(this.filtros.tipo === 'fuel' ? { selected: 'selected' } : {}) }, texto: 'Combustible' })
+    ]);
+
+    const inputDesde = crearNodo('input', {
+      atributos: { id: 'hist-desde', type: 'date', value: this.filtros.desde }
+    });
+    const inputHasta = crearNodo('input', {
+      atributos: { id: 'hist-hasta', type: 'date', value: this.filtros.hasta }
+    });
+    const inputTexto = crearNodo('input', {
+      atributos: {
+        id: 'hist-texto',
+        type: 'search',
+        placeholder: 'Descripción, taller, estación o notas...',
+        value: this.filtros.texto
+      }
+    });
+
+    const btnLimpiar = crearNodo('button', {
+      clases: 'btn btn-secondary',
+      atributos: { type: 'button' },
+      texto: 'Limpiar'
+    });
+
+    selectVehiculo.addEventListener('change', (e) => {
+      this.filtros.vehiculoId = e.target.value;
+      this.pagina = 1;
+      this.render();
+    });
+    selectTipo.addEventListener('change', (e) => {
+      this.filtros.tipo = e.target.value;
+      this.pagina = 1;
+      this.render();
+    });
+    inputDesde.addEventListener('change', (e) => {
+      this.filtros.desde = e.target.value;
+      this.pagina = 1;
+      this.render();
+    });
+    inputHasta.addEventListener('change', (e) => {
+      this.filtros.hasta = e.target.value;
+      this.pagina = 1;
+      this.render();
+    });
+    inputTexto.addEventListener('input', (e) => {
+      this.filtros.texto = e.target.value;
+      this.pagina = 1;
+      this.render();
+    });
+    btnLimpiar.addEventListener('click', () => {
+      this.filtros = { vehiculoId: 'all', tipo: 'all', desde: '', hasta: '', texto: '' };
+      this.pagina = 1;
+      this.render();
+    });
+
+    return crearNodo('form', { clases: 'history-filters', eventos: { submit: (e) => e.preventDefault() } }, [
+      crearNodo('div', { clases: 'history-field' }, [
+        crearNodo('label', { atributos: { for: 'hist-vehiculo' }, texto: 'Vehículo' }),
+        selectVehiculo
+      ]),
+      crearNodo('div', { clases: 'history-field' }, [
+        crearNodo('label', { atributos: { for: 'hist-tipo' }, texto: 'Tipo de registro' }),
+        selectTipo
+      ]),
+      crearNodo('div', { clases: 'history-field' }, [
+        crearNodo('label', { atributos: { for: 'hist-desde' }, texto: 'Desde' }),
+        inputDesde
+      ]),
+      crearNodo('div', { clases: 'history-field' }, [
+        crearNodo('label', { atributos: { for: 'hist-hasta' }, texto: 'Hasta' }),
+        inputHasta
+      ]),
+      crearNodo('div', { clases: 'history-field' }, [
+        crearNodo('label', { atributos: { for: 'hist-texto' }, texto: 'Buscar' }),
+        inputTexto
+      ]),
+      crearNodo('div', { clases: 'history-actions' }, [btnLimpiar])
+    ]);
+  }
+
+  // construye una tarjeta individual de la linea de tiempo
+  crearTarjetaRegistro(item) {
+    const moneda = this.preferencias.moneda || 'USD';
+    const unidad = this.preferencias.unidad || 'km';
+    const formatoFecha = this.preferencias.formatoFecha || 'dd/mm/yyyy';
+    const esCombustible = item.kind === 'fuel';
+
+    const badges = [
+      crearNodo('span', {
+        clases: esCombustible ? 'history-badge history-badge--fuel' : 'history-badge',
+        texto: esCombustible ? 'Combustible' : 'Servicio'
+      }),
+      crearNodo('span', { texto: `${formatearFecha(item.date, formatoFecha)} · ${String(item.date).slice(11, 16) || ''}` })
+    ];
+
+    if (item.pending) {
+      badges.push(crearNodo('span', { clases: 'history-badge history-badge--pending', texto: 'Pendiente (no suma)' }));
+    }
+
+    const textoCosto = item.pending
+      ? `${formatearMoneda(0, moneda)} (est. ${formatearMoneda(item.costoOriginal, moneda)})`
+      : formatearMoneda(item.costoVisual, moneda);
+
+    const meta = [
+      crearNodo('span', { texto: `Vehículo: ${item.vehiculoNombre}` }),
+      crearNodo('span', { texto: `Odómetro: ${formatearDistancia(item.odometer, unidad)}` })
+    ];
+
+    if (!esCombustible) {
+      meta.push(crearNodo('span', { texto: `Tipo: ${item.subtipo} · ${item.categoria}` }));
+    }
+    if (item.lugar) {
+      meta.push(crearNodo('span', { texto: `${esCombustible ? 'Estación' : 'Taller'}: ${item.lugar}` }));
+    }
+
+    const hijos = [
+      crearNodo('div', { clases: 'history-item-top' }, [
+        crearNodo('div', { clases: 'history-badges' }, badges),
+        crearNodo('span', { clases: 'history-cost', texto: textoCosto })
+      ]),
+      crearNodo('p', { clases: 'history-title', texto: item.titulo }),
+      crearNodo('div', { clases: 'history-meta' }, meta)
+    ];
+
+    if (item.notas) {
+      hijos.push(crearNodo('p', { clases: 'history-parts', texto: `Notas: ${item.notas}` }));
+    }
+
+    if (item.repuestos.length > 0) {
+      const resumenRepuestos = item.repuestos
+        .map((r) => `${r.name} (${formatearMoneda(r.totalCost, moneda)})`)
+        .join(', ');
+      hijos.push(crearNodo('div', { clases: 'history-parts', texto: `Repuestos asociados: ${resumenRepuestos}` }));
+    }
+
+    return crearNodo('article', { clases: esCombustible ? 'history-item history-item--fuel' : 'history-item' }, hijos);
+  }
+
+  render() {
+    const zonaContenido = this.elemento.querySelector('.view-content');
+    limpiarNodo(zonaContenido);
+
+    const filtrados = this.obtenerFiltrados();
+    zonaContenido.appendChild(this.crearTotales(filtrados));
+    zonaContenido.appendChild(this.crearBarraFiltros());
+
+    if (filtrados.length === 0) {
+      this.estadoActual = new EmptyState({
+        titulo: 'Sin registros en el historial',
+        mensaje: 'No hay servicios ni cargas de combustible que coincidan con los filtros seleccionados.'
+      }).mount(zonaContenido);
+      return;
+    }
+
+    const totalPaginas = Math.max(1, Math.ceil(filtrados.length / this.porPagina));
+    if (this.pagina > totalPaginas) this.pagina = totalPaginas;
+    const inicio = (this.pagina - 1) * this.porPagina;
+    const visibles = filtrados.slice(inicio, inicio + this.porPagina);
+
+    const lista = crearNodo(
+      'div',
+      { clases: 'history-list' },
+      visibles.map((item) => this.crearTarjetaRegistro(item))
+    );
+    zonaContenido.appendChild(lista);
+
+    if (filtrados.length > this.porPagina) {
+      const btnAnterior = crearNodo('button', {
+        clases: 'btn btn-secondary',
+        atributos: { type: 'button', ...(this.pagina <= 1 ? { disabled: 'disabled' } : {}) },
+        texto: 'Anterior'
+      });
+      const btnSiguiente = crearNodo('button', {
+        clases: 'btn btn-secondary',
+        atributos: { type: 'button', ...(this.pagina >= totalPaginas ? { disabled: 'disabled' } : {}) },
+        texto: 'Siguiente'
+      });
+
+      btnAnterior.addEventListener('click', () => {
+        if (this.pagina > 1) {
+          this.pagina -= 1;
+          this.render();
+        }
+      });
+      btnSiguiente.addEventListener('click', () => {
+        if (this.pagina < totalPaginas) {
+          this.pagina += 1;
+          this.render();
+        }
+      });
+
+      zonaContenido.appendChild(
+        crearNodo('div', { clases: 'history-pagination' }, [
+          btnAnterior,
+          crearNodo('span', { texto: `Página ${this.pagina} de ${totalPaginas} (${filtrados.length} registros)` }),
+          btnSiguiente
+        ])
+      );
+    }
   }
 
   destroy() {
-    this.destruirEstado();
+    if (this.estadoActual && this.estadoActual.destroy) this.estadoActual.destroy();
     if (this.elemento) this.elemento.remove();
+    this.estadoActual = null;
     this.elemento = null;
-    this.zonaLista = null;
-    this.servicios = [];
-    this.cargas = [];
-    this.vehiculos = [];
   }
 }
