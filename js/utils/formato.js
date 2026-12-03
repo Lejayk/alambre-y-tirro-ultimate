@@ -28,7 +28,8 @@ function formatearMoneda(valor, moneda = 'USD') {
 // Recibe ISO 8601 (YYYY-MM-DDTHH:mm) y devuelve la fecha segun la preferencia.
 function formatearFecha(iso, formato = 'dd/mm/yyyy') {
   if (!iso) return '—';
-  const fecha = new Date(iso);
+  const texto = String(iso);
+  const fecha = new Date(texto.length === 10 ? `${texto}T00:00` : texto);
   if (Number.isNaN(fecha.getTime())) return '—';
 
   const dia = String(fecha.getDate()).padStart(2, '0');

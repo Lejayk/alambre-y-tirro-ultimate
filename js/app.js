@@ -22,7 +22,9 @@ function preferenciasDeVista() {
   return {
     unidad: PreferencesStore.get('distanceUnit'),
     moneda: PreferencesStore.get('currency'),
-    formatoFecha: PreferencesStore.get('dateFormat')
+    formatoFecha: PreferencesStore.get('dateFormat'),
+    dashboardPeriod: PreferencesStore.get('dashboardPeriod'),
+    dashboardVehicleId: PreferencesStore.get('dashboardVehicleId')
   };
 }
 
@@ -43,7 +45,14 @@ const routes = [
   {
     path: 'dashboard',
     title: 'Resumen',
-    handler: () => new DashboardView(appContainer, preferenciasDeVista()).mount()
+    handler: () => new DashboardView(
+      appContainer,
+      preferenciasDeVista(),
+      (filtros) => {
+        PreferencesStore.set('dashboardPeriod', filtros.periodo);
+        PreferencesStore.set('dashboardVehicleId', filtros.vehicleId);
+      }
+    ).mount()
   },
   {
     path: 'vehicles',

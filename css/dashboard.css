@@ -1,1 +1,165 @@
 /* Estilos de la vista Resumen. Solo edita Leandro en la rama feat/dashboard. */
+.dash-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dash-filters .field-input {
+  min-width: 160px;
+}
+
+.dash-dates {
+  display: none;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.dash-dates--visible {
+  display: flex;
+}
+
+.dash-dates .field-input {
+  min-width: 140px;
+}
+
+.dash-dates-sep {
+  color: var(--text-secondary);
+}
+
+.dash-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.dash-rango {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.9rem;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.kpi-label {
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+.kpi-note {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.dash-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background-color: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.dash-band-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.dash-band-value {
+  font-size: 1rem;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.chart-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.chart-card-title {
+  font-size: 1rem;
+}
+
+.chart-card-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.chart-body {
+  display: flex;
+  align-items: stretch;
+  min-height: 260px;
+}
+
+.chart-canvas {
+  position: relative;
+  flex: 1;
+  height: 260px;
+  min-width: 0;
+}
+
+.chart-empty {
+  margin: auto;
+  padding: 2rem 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.record-item--link {
+  cursor: pointer;
+}
+
+.record-item--link:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kpi-value {
+    font-size: 1.25rem;
+  }
+}
