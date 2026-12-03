@@ -63,6 +63,11 @@ self.addEventListener('fetch', (evento) => {
   const peticion = evento.request;
   if (peticion.method !== 'GET') return;
 
+  // En desarrollo no se intercepta: evita servir JS viejo al editar.
+  const desarrollo = self.location.hostname === 'localhost' ||
+    self.location.hostname === '127.0.0.1';
+  if (desarrollo) return;
+
   const url = new URL(peticion.url);
   if (url.origin !== self.location.origin) return;
 
