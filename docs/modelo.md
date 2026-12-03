@@ -80,6 +80,18 @@ Base IndexedDB `AlambreYTirroDB`, versión **1**. Todo se crea en `onupgradeneed
 
 Índices: `vehicleId`, `date`, `fullTank`.
 
+### `vehiclePhotos`
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `vehicleId` | entero | clave, referencia a `vehicles` |
+| `blob` | Blob | WebP (o JPEG) normalizado, ≤150 KB |
+| `width`, `height` | entero | lado mayor ≤1024 px |
+| `type` | texto | `image/webp` o `image/jpeg` |
+| `updatedAt` | ISO local | último reemplazo |
+
+Un vehículo tiene como máximo una foto. Se elimina en cascada con el vehículo.
+
 ## Invariantes
 
 1. **Odómetro monotónico por vehículo.** Ninguna operación lo reduce. Servicios y
@@ -109,7 +121,7 @@ Base IndexedDB `AlambreYTirroDB`, versión **1**. Todo se crea en `onupgradeneed
 | Alta/edición de carga y odómetro del vehículo | `fuelLogs`, `vehicles` |
 | Asociar repuesto | `services`, `parts` |
 | Eliminar repuesto y limpiar referencias | `parts`, `services` |
-| Eliminar vehículo en cascada | `vehicles`, `services`, `parts`, `fuelLogs` |
+| Eliminar vehículo en cascada | `vehicles`, `services`, `parts`, `fuelLogs`, `vehiclePhotos` |
 | Importar respaldo | los cuatro stores |
 | Borrar todos los datos | los cuatro stores |
 
@@ -136,3 +148,7 @@ Se calcula por vehículo con las cargas ordenadas por fecha:
 
 La importación conserva los IDs del archivo y se aplica en una única transacción.
 Las preferencias se aplican solo si el usuario lo confirma.
+
+Las fotos propias (`vehiclePhotos`) **no** viajan en el respaldo JSON: son datos
+locales del dispositivo y se pierden al importar en otro navegador. El respaldo
+restaura vehículos, servicios, repuestos, cargas y preferencias.

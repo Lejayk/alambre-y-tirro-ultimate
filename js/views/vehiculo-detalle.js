@@ -6,6 +6,7 @@ class VehiculoDetalleView {
     this.preferencias = preferencias;
     this.elemento = null;
     this.estado = null;
+    this.fotoUrl = null;
   }
 
   async mount() {
@@ -15,9 +16,10 @@ class VehiculoDetalleView {
     this.estado = new LoadingState({ mensaje: 'Cargando vehículo…' }).mount(this.elemento);
 
     try {
-      const [vehiculo, historial] = await Promise.all([
+      const [vehiculo, historial, foto] = await Promise.all([
         VehiculosRepo.obtener(this.id),
-        VehiculosRepo.historial(this.id)
+        VehiculosRepo.historial(this.id),
+        FotosVehiculosRepo.obtener(this.id)
       ]);
 
       if (!vehiculo) {
@@ -35,6 +37,7 @@ class VehiculoDetalleView {
 
       this.estado.destroy();
       this.estado = null;
+      this.fotoUrl = foto ? URL.createObjectURL(foto.blob) : null;
       this.renderizar(vehiculo, historial);
     } catch (error) {
       if (this.estado) this.estado.destroy();
@@ -77,7 +80,7 @@ class VehiculoDetalleView {
       crearNodo('img', {
         clases: 'detail-photo',
         atributos: {
-          src: `./assets/vehicles/${imagenPorTipo(vehiculo.type)}`,
+          src: this.fotoUrl || `./assets/vehicles/${imagenPorTipo(vehiculo.type)}`,
           alt: `${etiquetaTipo(vehiculo.type)} ${vehiculo.brand} ${vehiculo.model}`
         }
       })
@@ -181,8 +184,10 @@ class VehiculoDetalleView {
   }
 
   destroy() {
+    if (this.fotoUrl) URL.revokeObjectURL(this.fotoUrl);
     if (this.estado) this.estado.destroy();
     if (this.elemento) this.elemento.remove();
+    this.fotoUrl = null;
     this.estado = null;
     this.elemento = null;
   }

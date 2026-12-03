@@ -67,7 +67,7 @@ const VehiculosRepo = {
     const numeroId = Number(id);
 
     return new Promise((resolve, reject) => {
-      const tx = database.transaction(['vehicles', 'services', 'parts', 'fuelLogs'], 'readwrite');
+      const tx = database.transaction(['vehicles', 'services', 'parts', 'fuelLogs', 'vehiclePhotos'], 'readwrite');
 
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(new Error(AppDatabase.formatDbError(tx.error)));
@@ -86,6 +86,7 @@ const VehiculosRepo = {
       });
 
       tx.objectStore('vehicles').delete(numeroId);
+      tx.objectStore('vehiclePhotos').delete(numeroId);
     });
   }
 };

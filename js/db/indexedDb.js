@@ -1,5 +1,5 @@
 const DB_NAME = 'AlambreYTirroDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORES = ['vehicles', 'services', 'parts', 'fuelLogs'];
 
 const AppDatabase = {
@@ -46,6 +46,11 @@ const AppDatabase = {
       fuelStore.createIndex('vehicleId', 'vehicleId', { unique: false });
       fuelStore.createIndex('date', 'date', { unique: false });
       fuelStore.createIndex('fullTank', 'fullTank', { unique: false });
+    }
+
+    // Fotos propias por vehiculo (blob normalizado). Clave: vehicleId.
+    if (!database.objectStoreNames.contains('vehiclePhotos')) {
+      database.createObjectStore('vehiclePhotos', { keyPath: 'vehicleId' });
     }
   },
 

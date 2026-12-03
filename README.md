@@ -9,7 +9,8 @@ Requerimientos: `REQ-2026C-VEH-01` (versión 1.3).
 ## Funcionalidades
 
 - **Vehículos** (`#vehicles`): alta, edición, archivo/reactivación, eliminación con
-  cascada, filtros por tipo/combustible/estado, búsqueda y ficha con totales.
+  cascada, filtros por tipo/combustible/estado, búsqueda, ficha con totales y
+  **foto propia** normalizada (WebP, máximo 1024 px y 150 KB).
 - **Servicios** (`#services`): mantenimientos y reparaciones con tareas, costos,
   mano de obra, repuestos asociados, cambio de estado y filtros por vehículo,
   tipo, categoría, estado y rango de fechas.
@@ -22,7 +23,8 @@ Requerimientos: `REQ-2026C-VEH-01` (versión 1.3).
 - **Resumen** (`#dashboard`): indicadores del período, cinco gráficos y últimos
   cinco registros.
 - **Ajustes** (`#settings`): preferencias, exportación e importación de respaldo
-  JSON, uso del almacenamiento y borrado total con confirmación por texto.
+  JSON, uso del almacenamiento, **carga de datos de demo** y borrado total con
+  confirmación por texto.
 
 ## Tecnologías
 
@@ -66,13 +68,16 @@ Abrir la URL que imprime la consola. Alternativa: extensión Live Server de VS C
 │  │  ├─ repuestos.js
 │  │  ├─ combustible.js       rendimiento tanque a tanque
 │  │  ├─ analisis.js          períodos, indicadores y series de gráficos
-│  │  └─ respaldo.js          validación del respaldo JSON
+│  │  ├─ respaldo.js          validación del respaldo JSON
+│  │  └─ fotos.js             normalización de fotos de vehículo
 │  ├─ data/                   acceso a IndexedDB y LocalStorage
 │  │  ├─ vehiculos.js
 │  │  ├─ servicios.js
 │  │  ├─ repuestos.js
 │  │  ├─ combustible.js
 │  │  ├─ respaldo.js
+│  │  ├─ fotosVehiculos.js    fotos normalizadas por vehículo
+│  │  ├─ demo.js              datos de demostración
 │  │  └─ catalogo.js          marcas y modelos
 │  ├─ components/             un archivo por pseudocomponente
 │  └─ views/                  una vista por ruta
@@ -126,6 +131,7 @@ Detalle completo en `docs/modelo.md`. Resumen:
 | `services` | `id` autoincremental | `vehicleId`, `date`, `type`, `category`, `status`, `partIds` (multiEntry) |
 | `parts` | `id` autoincremental | `vehicleId`, `date`, `category` |
 | `fuelLogs` | `id` autoincremental | `vehicleId`, `date`, `fullTank` |
+| `vehiclePhotos` | `vehicleId` | — (Blob normalizado por vehículo) |
 
 Los IDs son enteros autoincrementales. Todas las entidades guardan `createdAt` y
 `updatedAt` en ISO 8601 local (`YYYY-MM-DDTHH:mm`).
@@ -153,8 +159,12 @@ Los IDs son enteros autoincrementales. Todas las entidades guardan `createdAt` y
 - **Chart.js local y fijado** para que la aplicación funcione sin conexión.
 - **Imágenes propias por tipo de vehículo** en `assets/vehicles/`; no se enlazan
   imágenes externas.
+- **Fotos propias en IndexedDB**, en un store aparte y como Blob. Se normalizan a
+  WebP (o JPEG de respaldo), máximo 1024 px del lado mayor y 150 KB. Si no hay
+  foto, se usa la imagen del tipo.
 - **Respaldo con `schemaVersion: 1`**. La importación valida estructura, tipos e
-  integridad referencial y escribe en una sola transacción.
+  integridad referencial y escribe en una sola transacción. Las fotos propias no
+  se incluyen en el JSON: quedan en el dispositivo.
 
 ## Respaldo
 
@@ -194,10 +204,15 @@ En `docs/screenshots/`:
 - `historial.jpeg` — línea de tiempo unificada.
 - `ajustes.jpeg` — preferencias, respaldo y almacenamiento.
 
+## Datos de demo
+
+En Ajustes, **Cargar datos de demo** reemplaza el contenido actual por 3 vehículos
+(uno archivado), 7 servicios (uno pendiente), 5 repuestos (uno pendiente) y 9
+cargas, con fechas relativas al día de hoy. Sirve para probar los filtros, los
+totales, el rendimiento y los cinco gráficos sin cargar nada a mano.
+
 ## Pendientes conocidos
 
-- Fotos personalizadas por vehículo con normalización y optimización: asignado a
-  Landaeta, especificación en `docs/tarea-fotos-vehiculos.md`.
 - Paginación o carga incremental a partir de 100 registros por lista.
 - PWA (plus opcional) no implementada.
 

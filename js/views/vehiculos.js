@@ -4,6 +4,8 @@ class VehiculosView {
     this.contenedor = contenedor;
     this.preferencias = preferencias;
     this.vehiculos = [];
+    this.fotosPorId = new Map();
+    this.fotosUrls = [];
     this.tarjetas = [];
     this.estado = null;
     this.filtros = null;
@@ -67,7 +69,13 @@ class VehiculosView {
     this.estado = new LoadingState({ mensaje: 'Cargando vehículos…' }).mount(this.zonaLista);
 
     try {
-      this.vehiculos = await VehiculosRepo.listar();
+      const [vehiculos, fotos] = await Promise.all([
+        VehiculosRepo.listar(),
+        FotosVehiculosRepo.listarTodas()
+      ]);
+
+      this.vehiculos = vehiculos;
+      this.fotosPorId = fotos;
       this.estado.destroy();
       this.estado = null;
       this.renderizarLista();
@@ -129,8 +137,13 @@ class VehiculosView {
     this.zonaLista.appendChild(grilla);
 
     visibles.forEach((vehiculo) => {
+      const foto = this.fotosPorId.get(Number(vehiculo.id));
+      const fotoUrl = foto ? URL.createObjectURL(foto.blob) : null;
+      if (fotoUrl) this.fotosUrls.push(fotoUrl);
+
       const tarjeta = new VehicleCard({
         vehiculo,
+        fotoUrl,
         unidad: this.preferencias.unidad || 'km',
         alEditar: (item) => this.abrirFormulario(item),
         alCambiarEstado: (item) => this.cambiarEstado(item),
@@ -146,6 +159,7 @@ class VehiculosView {
     let modal;
     const formulario = new VehicleForm({
       vehiculo,
+      foto: vehiculo ? this.fotosPorId.get(Number(vehiculo.id)) || null : null,
       alEnviar: (form) => this.guardar(form, modal, Boolean(vehiculo))
     });
 
@@ -189,14 +203,37 @@ class VehiculosView {
       botonGuardar.textContent = 'Guardando…';
     }
 
+    const cambioFoto = formulario.obtenerCambioFoto();
+
     try {
+      let vehiculoId = this.vehiculoEditando ? this.vehiculoEditando.id : null;
+
       if (esEdicion) {
         await VehiculosRepo.actualizar(this.vehiculoEditando.id, datos);
       } else {
-        await VehiculosRepo.crear(datos);
+        const creado = await VehiculosRepo.crear(datos);
+        vehiculoId = creado.id;
       }
+
+      let errorFoto = null;
+      try {
+        if (cambioFoto.tipo === 'nueva') {
+          await FotosVehiculosRepo.guardar(vehiculoId, cambioFoto.foto);
+        }
+        if (cambioFoto.tipo === 'quitar') {
+          await FotosVehiculosRepo.eliminar(vehiculoId);
+        }
+      } catch (fallo) {
+        errorFoto = fallo;
+      }
+
       modal.cerrar();
-      this.toast.mostrar(esEdicion ? 'Vehículo actualizado.' : 'Vehículo agregado.', 'success');
+      this.toast.mostrar(
+        errorFoto
+          ? `Vehículo guardado, pero la foto falló: ${errorFoto.message}`
+          : (esEdicion ? 'Vehículo actualizado.' : 'Vehículo agregado.'),
+        errorFoto ? 'error' : 'success'
+      );
       await this.cargar();
     } catch (error) {
       formulario.establecerGuardando(false);
@@ -250,6 +287,8 @@ class VehiculosView {
   destruirTarjetas() {
     this.tarjetas.forEach((tarjeta) => tarjeta.destroy());
     this.tarjetas = [];
+    this.fotosUrls.forEach((url) => URL.revokeObjectURL(url));
+    this.fotosUrls = [];
   }
 
   destruirEstado() {

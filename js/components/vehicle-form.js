@@ -6,6 +6,11 @@ class VehicleForm {
     this.campos = {};
     this.nodo = null;
     this.guardando = false;
+    this.fotoActual = opciones.foto || null;
+    this.fotoNueva = null;
+    this.fotoQuitada = false;
+    this.previewUrl = this.fotoActual ? URL.createObjectURL(this.fotoActual.blob) : null;
+    this.zonaFoto = null;
   }
 
   mount(contenedor) {
@@ -103,6 +108,7 @@ class VehicleForm {
         }
       }
     }, [
+      this.crearZonaFoto(),
       crearNodo('div', { clases: 'form-grid' }, [
         alias.contenedor,
         crearNodo('div', { clases: 'form-grid form-grid--pair' }, [marca.contenedor, modelo.contenedor]),
@@ -118,6 +124,106 @@ class VehicleForm {
 
     contenedor.appendChild(this.nodo);
     return this;
+  }
+
+  crearZonaFoto() {
+    this.zonaFoto = crearNodo('div', { clases: 'photo-field' });
+    this.renderizarFoto();
+    return this.zonaFoto;
+  }
+
+  renderizarFoto() {
+    limpiarNodo(this.zonaFoto);
+
+    const tieneFoto = Boolean(this.previewUrl);
+    const input = crearNodo('input', {
+      clases: 'sr-only',
+      atributos: {
+        id: 'vehicle-photo-input',
+        type: 'file',
+        accept: 'image/jpeg,image/png,image/webp'
+      }
+    });
+
+    const error = crearNodo('p', { clases: 'field-error', atributos: { role: 'alert' } });
+
+    input.addEventListener('change', async () => {
+      const archivo = input.files && input.files[0];
+      input.value = '';
+      if (!archivo) return;
+
+      error.textContent = '';
+      try {
+        const normalizada = await normalizarImagen(archivo);
+        if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+        this.fotoNueva = normalizada;
+        this.fotoQuitada = false;
+        this.previewUrl = URL.createObjectURL(normalizada.blob);
+        this.renderizarFoto();
+      } catch (fallo) {
+        error.textContent = fallo.message;
+      }
+    });
+
+    const botones = [
+      crearNodo('button', {
+        clases: 'btn btn--secondary btn--sm',
+        atributos: { type: 'button' },
+        eventos: { click: () => input.click() }
+      }, [tieneFoto ? 'Cambiar foto' : 'Elegir foto'])
+    ];
+
+    if (tieneFoto) {
+      botones.push(crearNodo('button', {
+        clases: 'btn btn--ghost btn--sm btn--danger',
+        atributos: { type: 'button' },
+        eventos: { click: () => this.quitarFoto() }
+      }, ['Quitar foto']));
+    }
+
+    botones.push(input);
+
+    const contenido = tieneFoto
+      ? [
+        crearNodo('img', {
+          clases: 'photo-preview',
+          atributos: { src: this.previewUrl, alt: 'Foto del vehículo' }
+        }),
+        crearNodo('span', { clases: 'photo-status', texto: this.describirFoto() })
+      ]
+      : [
+        crearNodo('div', { clases: 'photo-placeholder' }, [
+          crearIconoSvg('M4 6h16v12H4zM8 6l2-2h4l2 2', { tamano: 30 }),
+          crearNodo('span', { texto: 'Sin foto propia: se usa la imagen del tipo' })
+        ])
+      ];
+
+    this.zonaFoto.appendChild(crearNodo('div', { clases: 'photo-body' }, [
+      ...contenido,
+      crearNodo('div', { clases: 'photo-controls' }, botones)
+    ]));
+    this.zonaFoto.appendChild(error);
+  }
+
+  describirFoto() {
+    const foto = this.fotoNueva || this.fotoActual;
+    if (!foto) return '';
+    const kb = Math.max(1, Math.round((foto.blob.size || 0) / 1024));
+    return `${foto.width}×${foto.height} · ${kb} KB`;
+  }
+
+  quitarFoto() {
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+    this.previewUrl = null;
+    this.fotoNueva = null;
+    this.fotoQuitada = true;
+    this.renderizarFoto();
+  }
+
+  obtenerCambioFoto() {
+    if (this.fotoNueva) return { tipo: 'nueva', foto: this.fotoNueva };
+    if (this.fotoQuitada) return { tipo: 'quitar' };
+    return { tipo: 'ninguno' };
   }
 
   crearCampo(opciones) {
@@ -240,7 +346,9 @@ class VehicleForm {
   }
 
   destroy() {
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
     if (this.nodo) this.nodo.remove();
+    this.previewUrl = null;
     this.nodo = null;
     this.campos = {};
   }

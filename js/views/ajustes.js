@@ -251,13 +251,58 @@ class AjustesView {
 
     return crearNodo('article', { clases: 'settings-card' }, [
       crearNodo('h2', { clases: 'settings-card-title', texto: 'Respaldo de datos' }),
-      crearNodo('p', { clases: 'settings-card-desc', texto: 'Exporta todas tus entidades a JSON o restaura un archivo validado previamente.' }),
+      crearNodo('p', { clases: 'settings-card-desc', texto: 'Exporta tus vehículos, servicios, repuestos, cargas y preferencias a JSON, o restaura un archivo validado. Las fotos propias no se incluyen.' }),
       crearNodo('div', { clases: 'settings-actions' }, [btnExportar]),
       crearNodo('div', { clases: 'settings-field' }, [
         crearNodo('label', { atributos: { for: 'import-json-file' }, texto: 'Importar respaldo (.json)' }),
         inputArchivo
       ])
     ]);
+  }
+
+  // datos de demostracion para probar todas las vistas
+  crearTarjetaDemo() {
+    const boton = crearNodo('button', {
+      clases: 'btn btn-secondary',
+      atributos: { type: 'button' },
+      texto: 'Cargar datos de demo'
+    });
+
+    boton.addEventListener('click', () => this.cargarDemo(boton));
+
+    return crearNodo('article', { clases: 'settings-card' }, [
+      crearNodo('h2', { clases: 'settings-card-title', texto: 'Datos de demo' }),
+      crearNodo('p', {
+        clases: 'settings-card-desc',
+        texto: 'Reemplaza los datos actuales por 3 vehículos, 7 servicios, 5 repuestos y 9 cargas para probar todas las vistas.'
+      }),
+      crearNodo('div', { clases: 'settings-actions' }, [boton])
+    ]);
+  }
+
+  async cargarDemo(boton) {
+    const confirmado = await new ConfirmDialog({
+      titulo: 'Cargar datos de demo',
+      mensaje: 'Se eliminarán los datos actuales y se cargará el conjunto de demostración.',
+      detalle: 'Exportá un respaldo primero si querés conservar lo que ya cargaste.',
+      etiquetaConfirmar: 'Cargar demo'
+    }).abrir();
+
+    if (!confirmado) return;
+
+    boton.disabled = true;
+    try {
+      const resumen = await DemoRepo.cargar();
+      this.notificar(
+        `Demo cargada: ${resumen.vehiculos} vehículos, ${resumen.servicios} servicios, ` +
+        `${resumen.repuestos} repuestos y ${resumen.cargas} cargas.`
+      );
+      await this.cargarEstadoInicial();
+    } catch (error) {
+      this.notificar(error.message || 'No se pudo cargar la demo.', 'error');
+    } finally {
+      boton.disabled = false;
+    }
   }
 
   // construye la tarjeta de almacenamiento y borrado total
@@ -330,6 +375,7 @@ class AjustesView {
     const grid = crearNodo('div', { clases: 'settings-grid' }, [
       this.crearTarjetaPreferencias(),
       this.crearTarjetaRespaldo(),
+      this.crearTarjetaDemo(),
       this.crearTarjetaAlmacenamiento()
     ]);
 

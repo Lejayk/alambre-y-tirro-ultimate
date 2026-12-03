@@ -2,6 +2,7 @@
 class VehicleCard {
   constructor(opciones = {}) {
     this.vehiculo = opciones.vehiculo;
+    this.fotoUrl = opciones.fotoUrl || null;
     this.unidad = opciones.unidad || 'km';
     this.alVer = opciones.alVer || null;
     this.alEditar = opciones.alEditar || null;
@@ -18,7 +19,7 @@ class VehicleCard {
     const media = crearNodo('div', { clases: 'vehicle-card-media' }, [
       crearNodo('img', {
         atributos: {
-          src: `./assets/vehicles/${imagenPorTipo(vehiculo.type)}`,
+          src: this.fotoUrl || `./assets/vehicles/${imagenPorTipo(vehiculo.type)}`,
           alt: `${etiquetaTipo(vehiculo.type)} ${vehiculo.brand} ${vehiculo.model}`,
           loading: 'lazy'
         }
