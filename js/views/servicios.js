@@ -7,6 +7,9 @@ class ServiciosView {
     this.vehiculos = [];
     this.repuestos = [];
     this.filtros = { vehicleId: '', type: '', category: '', status: '', texto: '', desde: '', hasta: '' };
+    this.pagina = 1;
+    this.tamanoPagina = 6;
+    this.claveFiltros = '';
     this.elemento = null;
     this.zonaLista = null;
     this.estado = null;
@@ -198,6 +201,12 @@ class ServiciosView {
       return;
     }
 
+    const claveFiltros = JSON.stringify(this.filtros);
+    if (this.claveFiltros !== claveFiltros) {
+      this.pagina = 1;
+      this.claveFiltros = claveFiltros;
+    }
+
     const visibles = this.filtrar();
 
     if (!this.servicios.length) {
@@ -217,10 +226,15 @@ class ServiciosView {
       return;
     }
 
+    const totalPaginas = Math.max(1, Math.ceil(visibles.length / this.tamanoPagina));
+    if (this.pagina > totalPaginas) this.pagina = totalPaginas;
+    const inicio = (this.pagina - 1) * this.tamanoPagina;
+    const paginaItems = visibles.slice(inicio, inicio + this.tamanoPagina);
+
     const repuestosPorId = new Map(this.repuestos.map((repuesto) => [Number(repuesto.id), repuesto]));
     const lista = crearNodo('ul', { clases: 'service-list' });
 
-    visibles.forEach((servicio) => {
+    paginaItems.forEach((servicio) => {
       const vehiculo = this.vehiculosPorId.get(servicio.vehicleId);
       const monto = servicio.status === 'completed'
         ? formatearMoneda(calcularCostoServicio(servicio, repuestosPorId), this.preferencias.moneda || 'USD')
@@ -263,6 +277,16 @@ class ServiciosView {
     });
 
     this.zonaLista.appendChild(lista);
+
+    new Pagination({
+      total: visibles.length,
+      pageSize: this.tamanoPagina,
+      pagina: this.pagina,
+      alCambiar: (numero) => {
+        this.pagina = numero;
+        this.renderizarLista();
+      }
+    }).mount(this.zonaLista);
   }
 
   destruirEstado() {

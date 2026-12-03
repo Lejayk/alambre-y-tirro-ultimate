@@ -7,6 +7,9 @@ class CombustibleView {
     this.vehiculos = [];
     this.rendimientos = new Map();
     this.filtros = { vehicleId: '', desde: '', hasta: '' };
+    this.pagina = 1;
+    this.tamanoPagina = 6;
+    this.claveFiltros = '';
     this.vehiculosPorId = new Map();
     this.elemento = null;
     this.zonaLista = null;
@@ -148,6 +151,12 @@ class CombustibleView {
       return;
     }
 
+    const claveFiltros = JSON.stringify(this.filtros);
+    if (this.claveFiltros !== claveFiltros) {
+      this.pagina = 1;
+      this.claveFiltros = claveFiltros;
+    }
+
     const visibles = this.filtrar();
     const resumen = calcularResumenCargas(visibles, this.rendimientos);
     const moneda = this.preferencias.moneda || 'USD';
@@ -167,9 +176,14 @@ class CombustibleView {
       return;
     }
 
+    const totalPaginas = Math.max(1, Math.ceil(visibles.length / this.tamanoPagina));
+    if (this.pagina > totalPaginas) this.pagina = totalPaginas;
+    const inicio = (this.pagina - 1) * this.tamanoPagina;
+    const paginaItems = visibles.slice(inicio, inicio + this.tamanoPagina);
+
     const lista = crearNodo('ul', { clases: 'service-list' });
 
-    visibles.forEach((carga) => {
+    paginaItems.forEach((carga) => {
       const vehiculo = this.vehiculosPorId.get(carga.vehicleId);
       const punto = this.rendimientos.get(Number(carga.id));
 
@@ -215,6 +229,16 @@ class CombustibleView {
     });
 
     this.zonaLista.appendChild(lista);
+
+    new Pagination({
+      total: visibles.length,
+      pageSize: this.tamanoPagina,
+      pagina: this.pagina,
+      alCambiar: (numero) => {
+        this.pagina = numero;
+        this.renderizarLista();
+      }
+    }).mount(this.zonaLista);
   }
 
   crearResumen(etiqueta, valor) {

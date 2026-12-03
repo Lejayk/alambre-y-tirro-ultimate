@@ -7,6 +7,9 @@ class PartsView {
     this.vehiculos = [];
     this.servicios = [];
     this.filtros = { texto: '', vehicleId: '', category: '', estado: 'todos', desde: '', hasta: '' };
+    this.pagina = 1;
+    this.tamanoPagina = 6;
+    this.claveFiltros = '';
     this.elemento = null;
     this.zonaLista = null;
     this.estado = null;
@@ -206,6 +209,12 @@ class PartsView {
       return;
     }
 
+    const claveFiltros = JSON.stringify(this.filtros);
+    if (this.claveFiltros !== claveFiltros) {
+      this.pagina = 1;
+      this.claveFiltros = claveFiltros;
+    }
+
     const visibles = this.filtrar();
     const pendientes = this.repuestos.filter((r) => !this.servicioPorRepuesto.has(Number(r.id)));
     const asociados = this.repuestos.filter((r) => this.servicioPorRepuesto.has(Number(r.id)));
@@ -228,8 +237,13 @@ class PartsView {
       return;
     }
 
-    const pendientesVisibles = visibles.filter((r) => !this.servicioPorRepuesto.has(Number(r.id)));
-    const asociadosVisibles = visibles.filter((r) => this.servicioPorRepuesto.has(Number(r.id)));
+    const totalPaginas = Math.max(1, Math.ceil(visibles.length / this.tamanoPagina));
+    if (this.pagina > totalPaginas) this.pagina = totalPaginas;
+    const inicio = (this.pagina - 1) * this.tamanoPagina;
+    const paginaItems = visibles.slice(inicio, inicio + this.tamanoPagina);
+
+    const pendientesVisibles = paginaItems.filter((r) => !this.servicioPorRepuesto.has(Number(r.id)));
+    const asociadosVisibles = paginaItems.filter((r) => this.servicioPorRepuesto.has(Number(r.id)));
 
     if (pendientesVisibles.length) {
       this.zonaLista.appendChild(this.crearGrupo('Pendientes', pendientesVisibles));
@@ -237,6 +251,16 @@ class PartsView {
     if (asociadosVisibles.length) {
       this.zonaLista.appendChild(this.crearGrupo('Asociados a servicios', asociadosVisibles));
     }
+
+    new Pagination({
+      total: visibles.length,
+      pageSize: this.tamanoPagina,
+      pagina: this.pagina,
+      alCambiar: (numero) => {
+        this.pagina = numero;
+        this.renderizarLista();
+      }
+    }).mount(this.zonaLista);
   }
 
   crearResumen(etiqueta, valor) {

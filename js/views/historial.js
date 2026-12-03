@@ -9,7 +9,8 @@ class HistorialView {
     this.vehiculos = [];
     this.registros = [];
     this.pagina = 1;
-    this.porPagina = 50;
+    this.porPagina = 6;
+    this.claveFiltros = '';
     this.filtros = {
       vehiculoId: 'all',
       tipo: 'all',
@@ -331,6 +332,12 @@ class HistorialView {
   render() {
     const zonaContenido = this.elemento.querySelector('.view-content');
     limpiarNodo(zonaContenido);
+
+    const claveFiltros = JSON.stringify(this.filtros);
+    if (this.claveFiltros !== claveFiltros) {
+      this.pagina = 1;
+      this.claveFiltros = claveFiltros;
+    }
 
     const filtrados = this.obtenerFiltrados();
     zonaContenido.appendChild(this.crearTotales(filtrados));

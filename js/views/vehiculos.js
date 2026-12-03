@@ -7,6 +7,8 @@ class VehiculosView {
     this.fotosPorId = new Map();
     this.fotosUrls = [];
     this.tarjetas = [];
+    this.pagina = 1;
+    this.tamanoPagina = 6;
     this.estado = null;
     this.filtros = null;
     this.toast = new Toast();
@@ -55,6 +57,7 @@ class VehiculosView {
     this.filtros = new FilterBar({
       alCambiar: (filtros) => {
         this.filtrosActuales = filtros;
+        this.pagina = 1;
         this.renderizarLista();
       }
     }).mount(this.zonaFiltros);
@@ -133,10 +136,15 @@ class VehiculosView {
       return;
     }
 
+    const totalPaginas = Math.max(1, Math.ceil(visibles.length / this.tamanoPagina));
+    if (this.pagina > totalPaginas) this.pagina = totalPaginas;
+    const inicio = (this.pagina - 1) * this.tamanoPagina;
+    const paginaItems = visibles.slice(inicio, inicio + this.tamanoPagina);
+
     const grilla = crearNodo('div', { clases: 'vehicle-grid' });
     this.zonaLista.appendChild(grilla);
 
-    visibles.forEach((vehiculo) => {
+    paginaItems.forEach((vehiculo) => {
       const foto = this.fotosPorId.get(Number(vehiculo.id));
       const fotoUrl = foto ? URL.createObjectURL(foto.blob) : null;
       if (fotoUrl) this.fotosUrls.push(fotoUrl);
@@ -151,6 +159,16 @@ class VehiculosView {
       }).mount(grilla);
       this.tarjetas.push(tarjeta);
     });
+
+    new Pagination({
+      total: visibles.length,
+      pageSize: this.tamanoPagina,
+      pagina: this.pagina,
+      alCambiar: (numero) => {
+        this.pagina = numero;
+        this.renderizarLista();
+      }
+    }).mount(this.zonaLista);
   }
 
   abrirFormulario(vehiculo) {
