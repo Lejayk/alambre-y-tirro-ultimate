@@ -174,7 +174,7 @@ class AjustesView {
   // construye la tarjeta de exportacion e importacion json
   crearTarjetaRespaldo() {
     const btnExportar = crearNodo('button', {
-      clases: 'btn btn-primary',
+      clases: 'btn btn--primary',
       atributos: { type: 'button' },
       texto: 'Exportar respaldo JSON'
     });
@@ -263,7 +263,7 @@ class AjustesView {
   // datos de demostracion para probar todas las vistas
   crearTarjetaDemo() {
     const boton = crearNodo('button', {
-      clases: 'btn btn-secondary',
+      clases: 'btn btn--secondary',
       atributos: { type: 'button' },
       texto: 'Cargar datos de demo'
     });
@@ -308,13 +308,13 @@ class AjustesView {
   // construye la tarjeta de almacenamiento y borrado total
   crearTarjetaAlmacenamiento() {
     const btnPersistir = crearNodo('button', {
-      clases: 'btn btn-secondary',
+      clases: 'btn btn--secondary',
       atributos: { type: 'button' },
       texto: 'Solicitar almacenamiento persistente'
     });
 
     const btnBorrarTodo = crearNodo('button', {
-      clases: 'btn btn-danger',
+      clases: 'btn btn--danger',
       atributos: { type: 'button' },
       texto: 'Eliminar todos los datos'
     });

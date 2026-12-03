@@ -210,7 +210,7 @@ class HistorialView {
     });
 
     const btnLimpiar = crearNodo('button', {
-      clases: 'btn btn-secondary',
+      clases: 'btn btn--secondary',
       atributos: { type: 'button' },
       texto: 'Limpiar'
     });
@@ -263,7 +263,7 @@ class HistorialView {
         crearNodo('label', { atributos: { for: 'hist-hasta' }, texto: 'Hasta' }),
         inputHasta
       ]),
-      crearNodo('div', { clases: 'history-field' }, [
+      crearNodo('div', { clases: 'history-field history-field--wide' }, [
         crearNodo('label', { atributos: { for: 'hist-texto' }, texto: 'Buscar' }),
         inputTexto
       ]),
@@ -365,12 +365,12 @@ class HistorialView {
 
     if (filtrados.length > this.porPagina) {
       const btnAnterior = crearNodo('button', {
-        clases: 'btn btn-secondary',
+        clases: 'btn btn--secondary',
         atributos: { type: 'button', ...(this.pagina <= 1 ? { disabled: 'disabled' } : {}) },
         texto: 'Anterior'
       });
       const btnSiguiente = crearNodo('button', {
-        clases: 'btn btn-secondary',
+        clases: 'btn btn--secondary',
         atributos: { type: 'button', ...(this.pagina >= totalPaginas ? { disabled: 'disabled' } : {}) },
         texto: 'Siguiente'
       });
