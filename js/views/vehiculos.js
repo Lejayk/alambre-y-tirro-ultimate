@@ -9,6 +9,7 @@ class VehiculosView {
     this.tarjetas = [];
     this.pagina = 1;
     this.tamanoPagina = 6;
+    this.seccionActiva = 'listado';
     this.estado = null;
     this.filtros = null;
     this.toast = new Toast();
@@ -43,11 +44,27 @@ class VehiculosView {
       agregar
     ]);
 
-    this.zonaFiltros = crearNodo('div', { clases: 'view-toolbar' });
-    this.zonaLista = crearNodo('div', { clases: 'view-content' });
+    this.zonaFiltros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'filtros' }
+    });
+    this.zonaLista = crearNodo('div', {
+      clases: 'view-content view-section',
+      atributos: { 'data-seccion': 'listado' }
+    });
+
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'listado', etiqueta: 'Listado' },
+        { id: 'filtros', etiqueta: 'Filtros' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
 
     this.elemento = crearNodo('section', { clases: 'view view--vehicles' }, [
       cabecera,
+      this.tabs.nodo,
       this.zonaFiltros,
       this.zonaLista
     ]);
@@ -61,7 +78,22 @@ class VehiculosView {
         this.renderizarLista();
       }
     }).mount(this.zonaFiltros);
+
+    this.zonaFiltros.appendChild(crearNodo('button', {
+      clases: 'btn btn--ghost btn--sm section-back',
+      atributos: { type: 'button' },
+      eventos: { click: () => this.tabs.seleccionar('listado') }
+    }, ['← Volver al listado']));
+
     this.filtrosActuales = this.filtros.obtenerFiltros();
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    this.elemento.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
   }
 
   async cargar() {

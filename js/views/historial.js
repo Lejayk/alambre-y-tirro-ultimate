@@ -11,6 +11,7 @@ class HistorialView {
     this.pagina = 1;
     this.porPagina = 6;
     this.claveFiltros = '';
+    this.seccionActiva = 'registros';
     this.filtros = {
       vehiculoId: 'all',
       tipo: 'all',
@@ -340,14 +341,47 @@ class HistorialView {
     }
 
     const filtrados = this.obtenerFiltrados();
-    zonaContenido.appendChild(this.crearTotales(filtrados));
-    zonaContenido.appendChild(this.crearBarraFiltros());
+
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'registros', etiqueta: 'Registros' },
+        { id: 'totales', etiqueta: 'Totales' },
+        { id: 'filtros', etiqueta: 'Filtros' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
+    zonaContenido.appendChild(this.tabs.nodo);
+
+    const botonVolver = () => crearNodo('button', {
+      clases: 'btn btn--ghost btn--sm section-back',
+      atributos: { type: 'button' },
+      eventos: { click: () => this.tabs.seleccionar('registros') }
+    }, ['← Volver a registros']);
+
+    const seccionTotales = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'totales' }
+    }, [this.crearTotales(filtrados), botonVolver()]);
+
+    const seccionFiltros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'filtros' }
+    }, [this.crearBarraFiltros(), botonVolver()]);
+
+    const seccionRegistros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'registros' }
+    });
+
+    zonaContenido.append(seccionTotales, seccionFiltros, seccionRegistros);
 
     if (filtrados.length === 0) {
       this.estadoActual = new EmptyState({
         titulo: 'Sin registros en el historial',
         mensaje: 'No hay servicios ni cargas de combustible que coincidan con los filtros seleccionados.'
-      }).mount(zonaContenido);
+      }).mount(seccionRegistros);
+      this.aplicarSeccion(this.seccionActiva);
       return;
     }
 
@@ -361,7 +395,7 @@ class HistorialView {
       { clases: 'history-list' },
       visibles.map((item) => this.crearTarjetaRegistro(item))
     );
-    zonaContenido.appendChild(lista);
+    seccionRegistros.appendChild(lista);
 
     if (filtrados.length > this.porPagina) {
       const btnAnterior = crearNodo('button', {
@@ -388,7 +422,7 @@ class HistorialView {
         }
       });
 
-      zonaContenido.appendChild(
+      seccionRegistros.appendChild(
         crearNodo('div', { clases: 'history-pagination' }, [
           btnAnterior,
           crearNodo('span', { texto: `Página ${this.pagina} de ${totalPaginas} (${filtrados.length} registros)` }),
@@ -396,6 +430,15 @@ class HistorialView {
         ])
       );
     }
+
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    this.elemento.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
   }
 
   destroy() {

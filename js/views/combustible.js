@@ -10,6 +10,7 @@ class CombustibleView {
     this.pagina = 1;
     this.tamanoPagina = 6;
     this.claveFiltros = '';
+    this.seccionActiva = 'listado';
     this.vehiculosPorId = new Map();
     this.elemento = null;
     this.zonaLista = null;
@@ -31,6 +32,44 @@ class CombustibleView {
       eventos: { click: () => this.abrirFormulario(null) }
     }, ['Registrar carga']);
 
+    const barraFiltros = crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
+      this.crearSelectVehiculo(),
+      this.crearCampoFecha('filtro-carga-desde', 'Desde', (valor) => {
+        this.filtros.desde = valor;
+        this.renderizarLista();
+      }),
+      this.crearCampoFecha('filtro-carga-hasta', 'Hasta', (valor) => {
+        this.filtros.hasta = valor;
+        this.renderizarLista();
+      })
+    ]);
+
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'listado', etiqueta: 'Cargas' },
+        { id: 'filtros', etiqueta: 'Filtros' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
+
+    this.zonaFiltros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'filtros' }
+    }, [
+      barraFiltros,
+      crearNodo('button', {
+        clases: 'btn btn--ghost btn--sm section-back',
+        atributos: { type: 'button' },
+        eventos: { click: () => this.tabs.seleccionar('listado') }
+      }, ['← Volver a las cargas'])
+    ]);
+
+    this.zonaLista = crearNodo('div', {
+      clases: 'view-content view-section',
+      atributos: { 'data-seccion': 'listado' }
+    });
+
     this.elemento = crearNodo('section', { clases: 'view' }, [
       crearNodo('header', { clases: 'view-header' }, [
         crearNodo('div', {}, [
@@ -39,21 +78,20 @@ class CombustibleView {
         ]),
         registrar
       ]),
-      crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
-        this.crearSelectVehiculo(),
-        this.crearCampoFecha('filtro-carga-desde', 'Desde', (valor) => {
-          this.filtros.desde = valor;
-          this.renderizarLista();
-        }),
-        this.crearCampoFecha('filtro-carga-hasta', 'Hasta', (valor) => {
-          this.filtros.hasta = valor;
-          this.renderizarLista();
-        })
-      ]),
-      this.zonaLista = crearNodo('div', { clases: 'view-content' })
+      this.tabs.nodo,
+      this.zonaFiltros,
+      this.zonaLista
     ]);
 
     this.contenedor.appendChild(this.elemento);
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    this.elemento.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
   }
 
   crearSelectVehiculo() {

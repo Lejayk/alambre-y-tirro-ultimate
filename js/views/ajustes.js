@@ -6,6 +6,7 @@ class AjustesView {
     this.preferencias = preferencias;
     this.elemento = null;
     this.vehiculos = [];
+    this.seccionActiva = 'preferencias';
     this.dialogoActivo = null;
     this.infoAlmacenamiento = {
       usado: 'Calculando...',
@@ -372,14 +373,34 @@ class AjustesView {
     const zonaContenido = this.elemento.querySelector('.view-content');
     limpiarNodo(zonaContenido);
 
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'preferencias', etiqueta: 'Preferencias' },
+        { id: 'respaldo', etiqueta: 'Respaldo' },
+        { id: 'demo', etiqueta: 'Demo' },
+        { id: 'almacenamiento', etiqueta: 'Almacenamiento' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
+
     const grid = crearNodo('div', { clases: 'settings-grid' }, [
-      this.crearTarjetaPreferencias(),
-      this.crearTarjetaRespaldo(),
-      this.crearTarjetaDemo(),
-      this.crearTarjetaAlmacenamiento()
+      crearNodo('div', { clases: 'view-section', atributos: { 'data-seccion': 'preferencias' } }, [this.crearTarjetaPreferencias()]),
+      crearNodo('div', { clases: 'view-section', atributos: { 'data-seccion': 'respaldo' } }, [this.crearTarjetaRespaldo()]),
+      crearNodo('div', { clases: 'view-section', atributos: { 'data-seccion': 'demo' } }, [this.crearTarjetaDemo()]),
+      crearNodo('div', { clases: 'view-section', atributos: { 'data-seccion': 'almacenamiento' } }, [this.crearTarjetaAlmacenamiento()])
     ]);
 
+    zonaContenido.appendChild(this.tabs.nodo);
     zonaContenido.appendChild(grid);
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    this.elemento.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
   }
 
   destroy() {

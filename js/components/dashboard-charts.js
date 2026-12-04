@@ -165,6 +165,12 @@ class DashboardCharts {
     }).mount(this.grilla));
   }
 
+  redimensionar() {
+    this.graficos.forEach((grafico) => {
+      if (grafico.grafico) grafico.grafico.resize();
+    });
+  }
+
   destroy() {
     this.graficos.forEach((grafico) => grafico.destroy());
     this.graficos = [];

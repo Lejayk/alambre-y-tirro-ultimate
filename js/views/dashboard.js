@@ -18,6 +18,7 @@ class DashboardView {
     this.zonaContenido = null;
     this.estado = null;
     this.graficosComponente = null;
+    this.seccionActiva = 'indicadores';
     this.vehiculosPorId = new Map();
 
     const hoy = new Date();
@@ -199,7 +200,40 @@ class DashboardView {
       { desde: rango.desde, hasta: rango.hasta, vehicleId: this.vehicleId }
     );
 
-    this.zonaContenido.appendChild(this.crearIndicadores(indicadores, rango));
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'indicadores', etiqueta: 'Indicadores' },
+        { id: 'graficos', etiqueta: 'Gráficos' },
+        { id: 'registros', etiqueta: 'Registros' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
+    this.zonaContenido.appendChild(this.tabs.nodo);
+
+    const seccionIndicadores = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'indicadores' }
+    }, [this.crearIndicadores(indicadores, rango)]);
+
+    const seccionGraficos = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'graficos' }
+    });
+
+    const seccionRegistros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'registros' }
+    }, [
+      crearNodo('button', {
+        clases: 'btn btn--ghost btn--sm section-back',
+        atributos: { type: 'button' },
+        eventos: { click: () => this.tabs.seleccionar('indicadores') }
+      }, ['← Volver a indicadores']),
+      this.crearRecientes(indicadores)
+    ]);
+
+    this.zonaContenido.append(seccionIndicadores, seccionGraficos, seccionRegistros);
 
     this.graficosComponente = new DashboardCharts({
       indicadores,
@@ -210,9 +244,22 @@ class DashboardView {
       rendimientos: this.rendimientos,
       preferencias: this.preferencias,
       vehicleId: this.vehicleId
-    }).mount(this.zonaContenido);
+    }).mount(seccionGraficos);
 
-    this.zonaContenido.appendChild(this.crearRecientes(indicadores));
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    if (!this.zonaContenido) return;
+
+    this.zonaContenido.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
+
+    if (id === 'graficos' && this.graficosComponente) {
+      this.graficosComponente.redimensionar();
+    }
   }
 
   crearIndicadores(indicadores, rango) {

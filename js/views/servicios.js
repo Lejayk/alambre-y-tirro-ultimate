@@ -10,6 +10,7 @@ class ServiciosView {
     this.pagina = 1;
     this.tamanoPagina = 6;
     this.claveFiltros = '';
+    this.seccionActiva = 'listado';
     this.elemento = null;
     this.zonaLista = null;
     this.estado = null;
@@ -30,6 +31,60 @@ class ServiciosView {
       eventos: { click: () => { window.location.hash = '#service/new'; } }
     }, ['Registrar servicio']);
 
+    const barraFiltros = crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
+      this.crearCampoTexto(),
+      this.crearSelect('filtro-servicio-vehiculo', 'Vehículo', [], (valor) => {
+        this.filtros.vehicleId = valor;
+        this.renderizarLista();
+      }),
+      this.crearSelect('filtro-servicio-tipo', 'Tipo', TIPOS_SERVICIO, (valor) => {
+        this.filtros.type = valor;
+        this.renderizarLista();
+      }),
+      this.crearSelect('filtro-servicio-categoria', 'Categoría', CATEGORIAS_SERVICIO, (valor) => {
+        this.filtros.category = valor;
+        this.renderizarLista();
+      }),
+      this.crearSelect('filtro-servicio-estado', 'Estado', ESTADOS_SERVICIO, (valor) => {
+        this.filtros.status = valor;
+        this.renderizarLista();
+      }),
+      this.crearCampoFecha('filtro-servicio-desde', 'Desde', (valor) => {
+        this.filtros.desde = valor;
+        this.renderizarLista();
+      }),
+      this.crearCampoFecha('filtro-servicio-hasta', 'Hasta', (valor) => {
+        this.filtros.hasta = valor;
+        this.renderizarLista();
+      })
+    ]);
+
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'listado', etiqueta: 'Listado' },
+        { id: 'filtros', etiqueta: 'Filtros' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
+
+    this.zonaFiltros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'filtros' }
+    }, [
+      barraFiltros,
+      crearNodo('button', {
+        clases: 'btn btn--ghost btn--sm section-back',
+        atributos: { type: 'button' },
+        eventos: { click: () => this.tabs.seleccionar('listado') }
+      }, ['← Volver al listado'])
+    ]);
+
+    this.zonaLista = crearNodo('div', {
+      clases: 'view-content view-section',
+      atributos: { 'data-seccion': 'listado' }
+    });
+
     this.elemento = crearNodo('section', { clases: 'view' }, [
       crearNodo('header', { clases: 'view-header' }, [
         crearNodo('div', {}, [
@@ -38,37 +93,20 @@ class ServiciosView {
         ]),
         registrar
       ]),
-      crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
-        this.crearCampoTexto(),
-        this.crearSelect('filtro-servicio-vehiculo', 'Vehículo', [], (valor) => {
-          this.filtros.vehicleId = valor;
-          this.renderizarLista();
-        }),
-        this.crearSelect('filtro-servicio-tipo', 'Tipo', TIPOS_SERVICIO, (valor) => {
-          this.filtros.type = valor;
-          this.renderizarLista();
-        }),
-        this.crearSelect('filtro-servicio-categoria', 'Categoría', CATEGORIAS_SERVICIO, (valor) => {
-          this.filtros.category = valor;
-          this.renderizarLista();
-        }),
-        this.crearSelect('filtro-servicio-estado', 'Estado', ESTADOS_SERVICIO, (valor) => {
-          this.filtros.status = valor;
-          this.renderizarLista();
-        }),
-        this.crearCampoFecha('filtro-servicio-desde', 'Desde', (valor) => {
-          this.filtros.desde = valor;
-          this.renderizarLista();
-        }),
-        this.crearCampoFecha('filtro-servicio-hasta', 'Hasta', (valor) => {
-          this.filtros.hasta = valor;
-          this.renderizarLista();
-        })
-      ]),
-      this.zonaLista = crearNodo('div', { clases: 'view-content' })
+      this.tabs.nodo,
+      this.zonaFiltros,
+      this.zonaLista
     ]);
 
     this.contenedor.appendChild(this.elemento);
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    this.elemento.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
   }
 
   crearCampoTexto() {

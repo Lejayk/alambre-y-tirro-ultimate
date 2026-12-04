@@ -10,6 +10,7 @@ class PartsView {
     this.pagina = 1;
     this.tamanoPagina = 6;
     this.claveFiltros = '';
+    this.seccionActiva = 'listado';
     this.elemento = null;
     this.zonaLista = null;
     this.estado = null;
@@ -31,6 +32,59 @@ class PartsView {
       eventos: { click: () => { window.location.hash = '#part/new'; } }
     }, ['Registrar repuesto']);
 
+    const barraFiltros = crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
+      this.crearCampoTexto(),
+      this.crearSelect('filtro-repuesto-vehiculo', 'Vehículo', [], (valor) => {
+        this.filtros.vehicleId = valor;
+        this.renderizarLista();
+      }),
+      this.crearSelect('filtro-repuesto-categoria', 'Categoría', CATEGORIAS_REPUESTO, (valor) => {
+        this.filtros.category = valor;
+        this.renderizarLista();
+      }),
+      this.crearSelect('filtro-repuesto-estado', 'Estado', [
+        { valor: 'pendiente', etiqueta: 'Pendientes' },
+        { valor: 'asociado', etiqueta: 'Asociados' }
+      ], (valor) => {
+        this.filtros.estado = valor || 'todos';
+        this.renderizarLista();
+      }),
+      this.crearCampoFecha('filtro-repuesto-desde', 'Desde', (valor) => {
+        this.filtros.desde = valor;
+        this.renderizarLista();
+      }),
+      this.crearCampoFecha('filtro-repuesto-hasta', 'Hasta', (valor) => {
+        this.filtros.hasta = valor;
+        this.renderizarLista();
+      })
+    ]);
+
+    this.tabs = new SectionTabs({
+      secciones: [
+        { id: 'listado', etiqueta: 'Listado' },
+        { id: 'filtros', etiqueta: 'Filtros' }
+      ],
+      activa: this.seccionActiva,
+      alCambiar: (id) => this.aplicarSeccion(id)
+    });
+
+    this.zonaFiltros = crearNodo('div', {
+      clases: 'view-section',
+      atributos: { 'data-seccion': 'filtros' }
+    }, [
+      barraFiltros,
+      crearNodo('button', {
+        clases: 'btn btn--ghost btn--sm section-back',
+        atributos: { type: 'button' },
+        eventos: { click: () => this.tabs.seleccionar('listado') }
+      }, ['← Volver al listado'])
+    ]);
+
+    this.zonaLista = crearNodo('div', {
+      clases: 'view-content view-section',
+      atributos: { 'data-seccion': 'listado' }
+    });
+
     this.elemento = crearNodo('section', { clases: 'view' }, [
       crearNodo('header', { clases: 'view-header' }, [
         crearNodo('div', {}, [
@@ -39,36 +93,20 @@ class PartsView {
         ]),
         registrar
       ]),
-      crearNodo('div', { clases: 'filter-bar', atributos: { role: 'search' } }, [
-        this.crearCampoTexto(),
-        this.crearSelect('filtro-repuesto-vehiculo', 'Vehículo', [], (valor) => {
-          this.filtros.vehicleId = valor;
-          this.renderizarLista();
-        }),
-        this.crearSelect('filtro-repuesto-categoria', 'Categoría', CATEGORIAS_REPUESTO, (valor) => {
-          this.filtros.category = valor;
-          this.renderizarLista();
-        }),
-        this.crearSelect('filtro-repuesto-estado', 'Estado', [
-          { valor: 'pendiente', etiqueta: 'Pendientes' },
-          { valor: 'asociado', etiqueta: 'Asociados' }
-        ], (valor) => {
-          this.filtros.estado = valor || 'todos';
-          this.renderizarLista();
-        }),
-        this.crearCampoFecha('filtro-repuesto-desde', 'Desde', (valor) => {
-          this.filtros.desde = valor;
-          this.renderizarLista();
-        }),
-        this.crearCampoFecha('filtro-repuesto-hasta', 'Hasta', (valor) => {
-          this.filtros.hasta = valor;
-          this.renderizarLista();
-        })
-      ]),
-      this.zonaLista = crearNodo('div', { clases: 'view-content' })
+      this.tabs.nodo,
+      this.zonaFiltros,
+      this.zonaLista
     ]);
 
     this.contenedor.appendChild(this.elemento);
+    this.aplicarSeccion(this.seccionActiva);
+  }
+
+  aplicarSeccion(id) {
+    this.seccionActiva = id;
+    this.elemento.querySelectorAll('.view-section').forEach((seccion) => {
+      seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
+    });
   }
 
   crearCampoTexto() {
