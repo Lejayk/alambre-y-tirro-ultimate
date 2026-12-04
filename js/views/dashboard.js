@@ -275,6 +275,9 @@ class DashboardView {
 
     this.zonaContenido.append(seccionIndicadores, seccionRegistros);
 
+    // Primero se muestra la seccion: Chart.js mide el lienzo al crearlo.
+    this.aplicarSeccion(this.seccionActiva);
+
     this.graficosComponente = new DashboardCharts({
       indicadores,
       rango,
@@ -286,7 +289,9 @@ class DashboardView {
       vehicleId: this.vehicleId
     }).mount(zonaGraficos);
 
-    this.aplicarSeccion(this.seccionActiva);
+    if (this.seccionActiva === 'indicadores') {
+      this.graficosComponente.redimensionar();
+    }
   }
 
   aplicarSeccion(id) {
@@ -298,7 +303,9 @@ class DashboardView {
     });
 
     if (id === 'indicadores' && this.graficosComponente) {
-      this.graficosComponente.redimensionar();
+      requestAnimationFrame(() => {
+        if (this.graficosComponente) this.graficosComponente.redimensionar();
+      });
     }
   }
 
