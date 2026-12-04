@@ -243,7 +243,6 @@ class DashboardView {
     this.tabs = new SectionTabs({
       secciones: [
         { id: 'indicadores', etiqueta: 'Indicadores' },
-        { id: 'graficos', etiqueta: 'Gráficos' },
         { id: 'registros', etiqueta: 'Registros' }
       ],
       activa: this.seccionActiva,
@@ -252,15 +251,15 @@ class DashboardView {
     });
     this.zonaContenido.appendChild(this.tabs.nodo);
 
+    const zonaGraficos = crearNodo('div', { clases: 'dash-charts' });
+
     const seccionIndicadores = crearNodo('div', {
       clases: 'view-section',
       atributos: { 'data-seccion': 'indicadores' }
-    }, [this.crearIndicadores(indicadores, rango)]);
-
-    const seccionGraficos = crearNodo('div', {
-      clases: 'view-section',
-      atributos: { 'data-seccion': 'graficos' }
-    });
+    }, [
+      this.crearIndicadores(indicadores, rango),
+      zonaGraficos
+    ]);
 
     const seccionRegistros = crearNodo('div', {
       clases: 'view-section',
@@ -274,7 +273,7 @@ class DashboardView {
       this.crearRecientes(indicadores)
     ]);
 
-    this.zonaContenido.append(seccionIndicadores, seccionGraficos, seccionRegistros);
+    this.zonaContenido.append(seccionIndicadores, seccionRegistros);
 
     this.graficosComponente = new DashboardCharts({
       indicadores,
@@ -285,7 +284,7 @@ class DashboardView {
       rendimientos: this.rendimientos,
       preferencias: this.preferencias,
       vehicleId: this.vehicleId
-    }).mount(seccionGraficos);
+    }).mount(zonaGraficos);
 
     this.aplicarSeccion(this.seccionActiva);
   }
@@ -298,7 +297,7 @@ class DashboardView {
       seccion.classList.toggle('is-active', seccion.dataset.seccion === id);
     });
 
-    if (id === 'graficos' && this.graficosComponente) {
+    if (id === 'indicadores' && this.graficosComponente) {
       this.graficosComponente.redimensionar();
     }
   }
