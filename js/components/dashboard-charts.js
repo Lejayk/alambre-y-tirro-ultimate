@@ -143,7 +143,11 @@ class DashboardCharts {
 
   redimensionar() {
     this.graficos.forEach((grafico) => {
-      if (grafico.grafico) grafico.grafico.resize();
+      if (!grafico.grafico) return;
+      grafico.grafico.resize();
+      // Fuerza un dibujo sin animacion: en algunos navegadores el primer
+      // render queda pendiente si el lienzo se midio antes de mostrarse.
+      grafico.grafico.update('none');
     });
   }
 
