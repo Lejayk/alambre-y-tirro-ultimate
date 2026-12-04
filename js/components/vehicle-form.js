@@ -48,9 +48,9 @@ class VehicleForm {
 
     const placa = this.crearCampo({
       id: 'vehicle-plate',
-      etiqueta: 'Placa (opcional)',
+      etiqueta: 'Placa',
       valor: vehiculo.plate,
-      atributos: { maxlength: 12, autocomplete: 'off' }
+      atributos: { maxlength: 12, autocomplete: 'off', required: true }
     });
 
     const tipo = this.crearSelect({
@@ -79,7 +79,8 @@ class VehicleForm {
       id: 'vehicle-notes',
       etiqueta: 'Notas (opcional)',
       tipo: 'textarea',
-      valor: vehiculo.notes
+      valor: vehiculo.notes,
+      atributos: { maxlength: 400 }
     });
 
     const datalistMarcas = crearNodo('datalist', { atributos: { id: 'lista-marcas' } },

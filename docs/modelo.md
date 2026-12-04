@@ -14,7 +14,7 @@ Base IndexedDB `AlambreYTirroDB`, versión **1**. Todo se crea en `onupgradeneed
 | `brand` | texto | obligatorio, 1–40 |
 | `model` | texto | obligatorio, 1–40 |
 | `year` | entero | 1950 – año actual + 1 |
-| `plate` | texto | opcional, ≤12 alfanumérico, único entre activos |
+| `plate` | texto | obligatorio, 1–12 alfanumérico, único entre activos |
 | `type` | texto | `sedan`, `hatchback`, `suv`, `pickup`, `van`, `motorcycle`, `sport` |
 | `fuelType` | texto | `gasoline`, `diesel`, `hybrid`, `electric`, `glp` |
 | `odometer` | entero | 0 – 9 999 999, monotónico |

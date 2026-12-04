@@ -23,7 +23,7 @@ const ESTADOS_VEHICULO = [
 ];
 
 const LIMITE_ODOMETRO = 9999999;
-const PATRON_PLACA = /^[A-Za-z0-9]{0,12}$/;
+const PATRON_PLACA = /^[A-Za-z0-9]{1,12}$/;
 
 function buscarEtiqueta(lista, valor) {
   const encontrado = lista.find((item) => item.valor === valor);
@@ -83,9 +83,11 @@ function validarVehiculo(datos, contexto = {}) {
     errores.year = `El año debe ser un entero entre 1950 y ${anioActual + 1}.`;
   }
 
-  if (!PATRON_PLACA.test(plate)) {
+  if (!plate) {
+    errores.plate = 'La placa es obligatoria.';
+  } else if (!PATRON_PLACA.test(plate)) {
     errores.plate = 'La placa admite hasta 12 caracteres alfanuméricos.';
-  } else if (plate && Array.isArray(contexto.placasActivas)) {
+  } else if (Array.isArray(contexto.placasActivas)) {
     const repetida = contexto.placasActivas.some(
       (vehiculo) => vehiculo.plate === plate && vehiculo.id !== contexto.idActual
     );
