@@ -1,6 +1,6 @@
 // Service Worker: cachea el App Shell para que la aplicacion abra sin conexion.
 // Subir CACHE_VERSION en cada despliegue para invalidar la cache anterior.
-const CACHE_VERSION = 'alambre-tirro-2026-12-03-2';
+const CACHE_VERSION = 'alambre-tirro-2026-12-04-1';
 const APP_SHELL = [
   './',
   './index.html',

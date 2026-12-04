@@ -321,47 +321,6 @@ function serieComparativa(vehiculos, completados, cargas, repuestosPorId) {
   return { etiquetas, gasto, servicios };
 }
 
-function serieCostoPorKm(vehiculos, servicios, cargas, desde, hasta, repuestosPorId, vehicleId) {
-  const meses = mesesDelRango(desde, hasta);
-  const filtrados = vehicleId
-    ? vehiculos.filter((vehiculo) => Number(vehiculo.id) === Number(vehicleId))
-    : vehiculos;
-  const etiquetas = [];
-  const valores = [];
-
-  meses.forEach((mes) => {
-    const inicioMes = `${mes.clave}-01`;
-    const [anio, numeroMes] = mes.clave.split('-').map(Number);
-    const finMes = fechaIsoDia(new Date(anio, numeroMes, 0));
-
-    const completadosMes = servicios.filter(
-      (servicio) =>
-        esServicioCompletado(servicio) &&
-        enRango(servicio.date, inicioMes, finMes) &&
-        (!vehicleId || Number(servicio.vehicleId) === Number(vehicleId))
-    );
-    const cargasMes = cargas.filter(
-      (carga) =>
-        enRango(carga.date, inicioMes, finMes) &&
-        (!vehicleId || Number(carga.vehicleId) === Number(vehicleId))
-    );
-
-    const gastoMes =
-      completadosMes.reduce(
-        (suma, servicio) => suma + calcularCostoServicio(servicio, repuestosPorId),
-        0
-      ) + cargasMes.reduce((suma, carga) => suma + Number(carga.totalCost || 0), 0);
-
-    const km = kilometrosEnRango(filtrados, servicios, cargas, inicioMes, finMes);
-    if (!km || km <= 0) return;
-
-    etiquetas.push(mes.etiqueta);
-    valores.push(gastoMes / km);
-  });
-
-  return { etiquetas, valores };
-}
-
 function serieRendimiento(cargas, rendimientos, desde, hasta, vehicleId) {
   if (!vehicleId) return { etiquetas: [], valores: [] };
 

@@ -38,11 +38,6 @@ class DashboardCharts {
       indicadores.cargasPeriodo,
       indicadores.repuestosPorId
     );
-    const costoKm = serieCostoPorKm(
-      this.vehiculos, this.servicios, this.cargas,
-      rango.desde, rango.hasta, indicadores.repuestosPorId, this.vehicleId
-    );
-
     const vehiculoEconomia = this.vehicleId
       ? Number(this.vehicleId)
       : (indicadores.top ? indicadores.top.id : null);
@@ -116,25 +111,6 @@ class DashboardCharts {
           tooltip: { callbacks: { label: (contexto) => `${formatearNumero(contexto.parsed.y, 2)} km/l` } }
         }
       }
-    }).mount(this.grilla));
-
-    this.graficos.push(new ChartCard({
-      titulo: 'Costo por kilómetro',
-      subtitulo: 'Mes a mes dentro del período',
-      tipo: 'line',
-      etiquetas: costoKm.etiquetas,
-      datasets: [{
-        label: 'Costo por km',
-        data: costoKm.valores,
-        borderColor: '#60a5fa',
-        backgroundColor: 'rgba(96, 165, 250, 0.18)',
-        tension: 0.3,
-        fill: true,
-        pointRadius: 4
-      }],
-      hayDatos: costoKm.valores.length > 0,
-      mensajeVacio: 'Sin meses con lecturas suficientes.',
-      opciones: { plugins: { tooltip: tooltipMoneda } }
     }).mount(this.grilla));
 
     this.graficos.push(new ChartCard({
