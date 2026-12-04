@@ -85,7 +85,7 @@ Abrir la URL que imprime la consola. Alternativa: extensión Live Server de VS C
 │  └─ views/                  una vista por ruta
 ├─ assets/
 │  ├─ icons/logo.svg          emblema vectorial
-│  └─ vehicles/               una imagen propia por tipo de vehículo
+│  └─ vehicles/               fotos por tipo y CREDITS.md de licencias
 ├─ vendor/chart.js/           Chart.js local
 └─ docs/
    ├─ modelo.md               stores, claves, índices e invariantes
@@ -159,8 +159,10 @@ Los IDs son enteros autoincrementales. Todas las entidades guardan `createdAt` y
 - **Las vistas no leen almacenamiento.** `app.js` resuelve las preferencias y las
   inyecta; los componentes se comunican por callbacks.
 - **Chart.js local y fijado** para que la aplicación funcione sin conexión.
-- **Imágenes propias por tipo de vehículo** en `assets/vehicles/`; no se enlazan
-  imágenes externas.
+- **Fotografías por tipo de vehículo** en `assets/vehicles/`, normalizadas a WebP
+  de 900 px. Provienen de Wikimedia Commons y sus licencias están en
+  `assets/vehicles/CREDITS.md`. No se enlazan imágenes externas en tiempo de
+  ejecución.
 - **Fotos propias en IndexedDB**, en un store aparte y como Blob. Se normalizan a
   WebP (o JPEG de respaldo), máximo 1024 px del lado mayor y 150 KB. Si no hay
   foto, se usa la imagen del tipo.

@@ -6,17 +6,17 @@ const DemoRepo = {
     const v1 = await VehiculosRepo.crear({
       alias: 'El Corolla', brand: 'Toyota', model: 'Corolla', year: 2020,
       plate: 'ABC123', type: 'sedan', fuelType: 'gasoline', odometer: 42000,
-      image: 'sedan.svg', notes: 'Auto familiar', active: true
+      image: 'sedan.webp', notes: 'Auto familiar', active: true
     });
     const v2 = await VehiculosRepo.crear({
       alias: 'La camioneta', brand: 'Ford', model: 'Ranger', year: 2022,
       plate: 'XYZ789', type: 'pickup', fuelType: 'diesel', odometer: 50000,
-      image: 'pickup.svg', notes: 'Trabajo y carga', active: true
+      image: 'pickup.webp', notes: 'Trabajo y carga', active: true
     });
     const v3 = await VehiculosRepo.crear({
       alias: 'La moto', brand: 'Honda', model: 'CB 190', year: 2021,
       plate: 'MOTO01', type: 'motorcycle', fuelType: 'gasoline', odometer: 12000,
-      image: 'motorcycle.svg', notes: 'Archivada para probar el filtro', active: false
+      image: 'motorcycle.webp', notes: 'Archivada para probar el filtro', active: false
     });
 
     const p1 = await RepuestosRepo.crear({

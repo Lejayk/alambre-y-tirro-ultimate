@@ -349,6 +349,7 @@ class HistorialView {
         { id: 'filtros', etiqueta: 'Filtros' }
       ],
       activa: this.seccionActiva,
+      siempre: true,
       alCambiar: (id) => this.aplicarSeccion(id)
     });
     zonaContenido.appendChild(this.tabs.nodo);

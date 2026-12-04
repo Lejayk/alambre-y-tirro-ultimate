@@ -4,8 +4,9 @@ class SectionTabs {
     this.secciones = opciones.secciones || [];
     this.activa = opciones.activa || (this.secciones[0] && this.secciones[0].id);
     this.alCambiar = opciones.alCambiar || null;
+    this.siempre = Boolean(opciones.siempre);
     this.nodo = crearNodo('div', {
-      clases: 'section-tabs',
+      clases: ['section-tabs', this.siempre ? 'section-tabs--siempre' : ''].filter(Boolean),
       atributos: { role: 'tablist', 'aria-label': 'Secciones de la pantalla' }
     });
     this.render();

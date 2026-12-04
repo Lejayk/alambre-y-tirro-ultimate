@@ -19,6 +19,8 @@ class DashboardView {
     this.estado = null;
     this.graficosComponente = null;
     this.seccionActiva = 'indicadores';
+    this.fotosPorId = new Map();
+    this.heroFotoUrl = null;
     this.vehiculosPorId = new Map();
 
     const hoy = new Date();
@@ -45,6 +47,10 @@ class DashboardView {
         ]),
         this.crearFiltros()
       ]),
+      this.zonaCarousel = crearNodo('div', {
+        clases: 'dash-carousel',
+        atributos: { 'aria-label': 'Selección de vehículos' }
+      }),
       this.zonaContenido = crearNodo('div', { clases: 'view-content' })
     ]);
 
@@ -101,22 +107,9 @@ class DashboardView {
       hasta
     ]);
 
-    this.selectorVehiculo = crearNodo('select', {
-      clases: 'field-input',
-      atributos: { id: 'dash-vehiculo', 'aria-label': 'Vehículo' },
-      eventos: {
-        change: (evento) => {
-          this.vehicleId = evento.target.value;
-          this.guardarFiltros();
-          this.renderContenido();
-        }
-      }
-    }, [crearNodo('option', { atributos: { value: '' }, texto: 'Todos los vehículos' })]);
-
     this.filtrosNodo = crearNodo('div', { clases: 'dash-filters' }, [
       selectorPeriodo,
-      this.rangoPersonalizado,
-      this.selectorVehiculo
+      this.rangoPersonalizado
     ]);
 
     this.actualizarVisibilidadFechas();
@@ -140,21 +133,23 @@ class DashboardView {
     this.estado = new LoadingState({ mensaje: 'Calculando el resumen…' }).mount(this.zonaContenido);
 
     try {
-      const [servicios, cargas, repuestos, vehiculos] = await Promise.all([
+      const [servicios, cargas, repuestos, vehiculos, fotos] = await Promise.all([
         ServiciosRepo.listar(),
         CombustibleRepo.listar(),
         RepuestosRepo.listar(),
-        VehiculosRepo.listar()
+        VehiculosRepo.listar(),
+        FotosVehiculosRepo.listarTodas()
       ]);
 
       this.servicios = servicios;
       this.cargas = cargas;
       this.repuestos = repuestos;
       this.vehiculos = vehiculos;
+      this.fotosPorId = fotos;
       this.rendimientos = calcularRendimientos(cargas);
       this.vehiculosPorId = new Map(vehiculos.map((vehiculo) => [vehiculo.id, vehiculo]));
 
-      this.cargarFiltroVehiculos();
+      this.renderCarousel();
       this.estado.destroy();
       this.estado = null;
       this.renderContenido();
@@ -168,21 +163,66 @@ class DashboardView {
     }
   }
 
-  cargarFiltroVehiculos() {
-    if (!this.selectorVehiculo) return;
-    while (this.selectorVehiculo.options.length > 1) this.selectorVehiculo.remove(1);
-    this.vehiculos.forEach((vehiculo) => {
-      this.selectorVehiculo.appendChild(crearNodo('option', {
-        atributos: { value: String(vehiculo.id) },
-        texto: vehiculo.alias
-      }));
+  renderCarousel() {
+    if (!this.zonaCarousel) return;
+    limpiarNodo(this.zonaCarousel);
+
+    const anterior = crearNodo('button', {
+      clases: 'dash-carousel-btn',
+      atributos: { type: 'button', 'aria-label': 'Vehículos anteriores' },
+      eventos: { click: () => this.desplazarCarousel(-1) }
+    }, ['‹']);
+
+    const siguiente = crearNodo('button', {
+      clases: 'dash-carousel-btn',
+      atributos: { type: 'button', 'aria-label': 'Vehículos siguientes' },
+      eventos: { click: () => this.desplazarCarousel(1) }
+    }, ['›']);
+
+    const pills = crearNodo('div', {
+      clases: 'dash-carousel-pills',
+      atributos: { role: 'tablist', 'aria-label': 'Vehículos' }
     });
-    this.selectorVehiculo.value = this.vehicleId;
+
+    const opciones = [{ id: '', alias: 'Todos' }].concat(
+      this.vehiculos.map((vehiculo) => ({ id: String(vehiculo.id), alias: vehiculo.alias }))
+    );
+
+    opciones.forEach((opcion) => {
+      const activa = opcion.id === (this.vehicleId || '');
+      pills.appendChild(crearNodo('button', {
+        clases: ['dash-pill', activa ? 'is-active' : ''].filter(Boolean),
+        atributos: {
+          type: 'button',
+          role: 'tab',
+          'aria-selected': String(activa)
+        },
+        eventos: { click: () => this.seleccionarVehiculo(opcion.id) }
+      }, [opcion.alias]));
+    });
+
+    this.zonaCarousel.append(anterior, pills, siguiente);
+  }
+
+  desplazarCarousel(direccion) {
+    const pills = this.zonaCarousel && this.zonaCarousel.querySelector('.dash-carousel-pills');
+    if (pills) pills.scrollBy({ left: direccion * 180, behavior: 'smooth' });
+  }
+
+  seleccionarVehiculo(id) {
+    this.vehicleId = id;
+    this.guardarFiltros();
+    this.renderCarousel();
+    this.renderContenido();
   }
 
   renderContenido() {
     this.destruirGraficos();
     this.destruirEstado();
+    if (this.heroFotoUrl) {
+      URL.revokeObjectURL(this.heroFotoUrl);
+      this.heroFotoUrl = null;
+    }
     limpiarNodo(this.zonaContenido);
 
     if (!this.vehiculos.length) {
@@ -207,6 +247,7 @@ class DashboardView {
         { id: 'registros', etiqueta: 'Registros' }
       ],
       activa: this.seccionActiva,
+      siempre: true,
       alCambiar: (id) => this.aplicarSeccion(id)
     });
     this.zonaContenido.appendChild(this.tabs.nodo);
@@ -299,7 +340,56 @@ class DashboardView {
       texto: `Período: ${formatearFecha(rango.desde, this.preferencias.formatoFecha)} — ${formatearFecha(rango.hasta, this.preferencias.formatoFecha)}`
     });
 
-    return crearNodo('div', { clases: 'dash-resumen' }, [rangoTexto, kpis, banda]);
+    const izquierda = crearNodo('div', { clases: 'dash-left' }, [rangoTexto, kpis, banda]);
+    const hero = this.crearHero(indicadores, unidad);
+
+    return crearNodo('div', { clases: 'dash-resumen' }, [
+      crearNodo('div', { clases: 'dash-top' }, [izquierda, hero])
+    ]);
+  }
+
+  crearHero(indicadores, unidad) {
+    let hero = null;
+
+    if (this.vehicleId) {
+      hero = this.vehiculos.find((vehiculo) => Number(vehiculo.id) === Number(this.vehicleId)) || null;
+    } else if (indicadores.top) {
+      hero = this.vehiculos.find((vehiculo) => Number(vehiculo.id) === Number(indicadores.top.id)) || null;
+    }
+    if (!hero) hero = this.vehiculos[0] || null;
+    if (!hero) return null;
+
+    const foto = this.fotosPorId.get(Number(hero.id));
+    let src = `./assets/vehicles/${imagenPorTipo(hero.type)}`;
+    if (foto) {
+      this.heroFotoUrl = URL.createObjectURL(foto.blob);
+      src = this.heroFotoUrl;
+    }
+
+    return crearNodo('aside', { clases: 'dash-hero' }, [
+      crearNodo('img', {
+        clases: 'dash-hero-photo',
+        atributos: {
+          src,
+          alt: `${hero.brand} ${hero.model} ${hero.year}`,
+          loading: 'lazy'
+        }
+      }),
+      crearNodo('div', { clases: 'dash-hero-info' }, [
+        crearNodo('strong', {
+          clases: 'dash-hero-title',
+          texto: `${hero.brand} ${hero.model} ${hero.year}`
+        }),
+        crearNodo('span', {
+          clases: ['badge', hero.active ? 'badge--success' : 'badge--muted'],
+          texto: hero.active ? 'Activo' : 'Archivado'
+        }),
+        crearNodo('span', {
+          clases: 'record-meta',
+          texto: `${hero.alias} · ${formatearDistancia(hero.odometer, unidad)}`
+        })
+      ])
+    ]);
   }
 
   crearKpi(etiqueta, valor, nota) {
@@ -398,7 +488,9 @@ class DashboardView {
   destroy() {
     this.destruirGraficos();
     this.destruirEstado();
+    if (this.heroFotoUrl) URL.revokeObjectURL(this.heroFotoUrl);
     if (this.elemento) this.elemento.remove();
+    this.heroFotoUrl = null;
     this.elemento = null;
     this.zonaContenido = null;
     this.vehiculos = [];

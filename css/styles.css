@@ -1220,6 +1220,23 @@ body.sidebar-collapsed {
   }
 }
 
+/* Subpantallas tambien en escritorio para las vistas largas. */
+.section-tabs--siempre {
+  display: flex;
+}
+
+.section-tabs--siempre ~ .view-section {
+  display: none;
+}
+
+.section-tabs--siempre ~ .view-section.is-active {
+  display: block;
+}
+
+.section-tabs--siempre ~ .view-content.view-section.is-active {
+  display: flex;
+}
+
 .pagination {
   display: flex;
   align-items: center;

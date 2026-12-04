@@ -1,12 +1,12 @@
 // Reglas puras del dominio de vehiculos. No toca DOM ni almacenamiento.
 const TIPOS_VEHICULO = [
-  { valor: 'sedan', etiqueta: 'Sedán', imagen: 'sedan.svg' },
-  { valor: 'hatchback', etiqueta: 'Hatchback', imagen: 'hatchback.svg' },
-  { valor: 'suv', etiqueta: 'SUV', imagen: 'suv.svg' },
-  { valor: 'pickup', etiqueta: 'Camioneta', imagen: 'pickup.svg' },
-  { valor: 'van', etiqueta: 'Van', imagen: 'van.svg' },
-  { valor: 'motorcycle', etiqueta: 'Motocicleta', imagen: 'motorcycle.svg' },
-  { valor: 'sport', etiqueta: 'Deportivo', imagen: 'sport.svg' }
+  { valor: 'sedan', etiqueta: 'Sedán', imagen: 'sedan.webp' },
+  { valor: 'hatchback', etiqueta: 'Hatchback', imagen: 'hatchback.webp' },
+  { valor: 'suv', etiqueta: 'SUV', imagen: 'suv.webp' },
+  { valor: 'pickup', etiqueta: 'Camioneta', imagen: 'pickup.webp' },
+  { valor: 'van', etiqueta: 'Van', imagen: 'van.webp' },
+  { valor: 'motorcycle', etiqueta: 'Motocicleta', imagen: 'motorcycle.webp' },
+  { valor: 'sport', etiqueta: 'Deportivo', imagen: 'sport.webp' }
 ];
 
 const COMBUSTIBLES = [
@@ -40,7 +40,7 @@ function etiquetaCombustible(valor) {
 
 function imagenPorTipo(tipo) {
   const encontrado = TIPOS_VEHICULO.find((item) => item.valor === tipo);
-  return encontrado ? encontrado.imagen : 'sedan.svg';
+  return encontrado ? encontrado.imagen : 'sedan.webp';
 }
 
 function normalizarVehiculo(datos) {

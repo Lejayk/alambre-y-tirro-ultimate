@@ -155,6 +155,117 @@
   border-color: var(--accent);
 }
 
+.dash-carousel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dash-carousel-pills {
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.15rem 0;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.dash-carousel-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.dash-pill {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.9rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.dash-pill.is-active {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.dash-carousel-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.dash-carousel-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.dash-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.dash-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.dash-hero {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.dash-hero-photo {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 180px;
+  max-height: 300px;
+  object-fit: cover;
+}
+
+.dash-hero-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.dash-hero-title {
+  font-size: 0.95rem;
+}
+
+@media (max-width: 760px) {
+  .dash-top {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-hero-photo {
+    max-height: 220px;
+  }
+}
+
 @media (max-width: 640px) {
   .chart-grid {
     grid-template-columns: 1fr;
